@@ -549,9 +549,10 @@ function atualLive(){
   if(vinculadas.length&&!cols.length){h+='<small>Esta viatura já tem '+vinculadas.length+' equipe(s) registrada(s) — '+vinculadas.map(x=>x.situacao||'Apresentada').join(', ')+'</small>'}
   box.innerHTML=h;
 }
+function eqDia(){const d=$('data').value;return eq.filter(e=>(e.base||'AR')===$('base').value||e.data===d).filter(e=>!d||e.data===d)}
 function mini(){
   const box=$('mini');if(!box)return;
-  const itens=eqB();
+  const itens=(typeof eqDia==='function'?eqDia():eqB());
   box.innerHTML='';
   if(!itens.length){box.innerHTML='<i>Nenhuma equipe adicionada ainda.</i>';return}
   const t=document.createElement('div');
@@ -560,7 +561,9 @@ function mini(){
   itens.forEach(e=>{
     const l=document.createElement('div');
     const nomes=(e.cols||[]).map(c=>c[1]+(c[3]?' (CHEFE)':'')).filter(Boolean).join(', ');
-    l.textContent=(e.situacao==='Não apresentada'?'✗ ':'✓ ')+e.pre+' · '+(e.turno||'-')+' · '+e.placa+' · '+e.sup+(nomes?' · '+nomes:'')+(e.obs?' · Obs.: '+e.obs:'');
+    const mesmo=(e.data===$('data').value&&e.pre===$('pre').value.trim().toUpperCase());
+l.textContent=(mesmo?'▶ ':'')+(e.situacao==='Não apresentada'?'✗ ':'✓ ')+((e.base||'AR')==='CF'?'CABO FRIO':'ARARUAMA')+' · '+e.pre+' · '+(e.turno||'-')+' · '+e.placa+' · '+e.sup+(nomes?' · '+nomes:'')+(e.obs?' · Obs.: '+e.obs:'');
+if(mesmo){l.style.background='#fff3cd';l.style.fontWeight='bold'}
     l.style.cssText='border-top:1px solid #eee;padding:3px 0;cursor:pointer';
     l.title='Toque para remover esta equipe';
     l.onclick=()=>{if(confirm('Remover a equipe '+e.pre+' da lista?')){eq.splice(eq.indexOf(e),1);mostra();lista()}};
@@ -580,7 +583,7 @@ const situacao=$('situacao').value;
 if(!$('pre').value.trim()||!$('placa').value.trim()||!$('tel').value.trim()||!$('sup').value||(situacao==='Apresentada'&&!cols.length)){alert(situacao==='Apresentada'?'Para equipe apresentada, informe prefixo, supervisor e ao menos um colaborador.':'Preencha prefixo, placa, telefone e supervisor.');return}
 const e={pre:lbl($('pre').value.trim().toUpperCase()),cols,situacao,obs:$('obs').value.trim(),data:$('data').value,base:$('base').value};['turno','placa','tel','sup','ini','fim'].forEach(k=>e[k]=$(k).value.trim());eq.push(e);enviar(e);mostra();reset();lista()};
 $('exportar').onclick=exportarDia; $('limpar').onclick=()=>{if(confirm('Apagar todas as equipes da lista de '+BN[$('base').value]+'?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista();mini()}};
-function aba(b){$('base').value=b;['AR','CF'].forEach(x=>$('t'+x).className=x===b?'on':'');carregaPref();reset();mostra();lista()}
+function aba(b){$('base').value=b;['AR','CF'].forEach(x=>$('t'+x).className=x===b?'on':'');carregaPref();reset();mostra();lista();mini();atualLive()}
 $('tAR').onclick=()=>aba('AR');$('tCF').onclick=()=>aba('CF');
 
 function entrega(doc,nome){
@@ -626,4 +629,6 @@ entrega(doc,'Apresentacao_de_Equipes_'+base.replace(/ /g,'_')+'_'+dt.replace(/\/
 
 
 carregaPref();reset();mostra();lista();
+
+window.addEventListener('load',()=>{mini();atualLive()});
 </script></body></html>
