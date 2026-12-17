@@ -14,6 +14,7 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 #plano li{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:5px 0;margin:0;font-size:13px}
 #plano li span{flex:1}#plano li.ok{color:#2e7d32}#plano li button{margin:0;padding:5px 10px;font-size:13px}
 .c{grid-template-columns:1fr auto}.c .x{grid-column:1/-1;display:none;grid-template-columns:1fr 2fr;gap:6px}.tabs{display:flex;gap:0}.tabs button{flex:1;margin:0;border-radius:0;background:#ddd;padding:12px;font-size:16px}.tabs button.on{background:#ffc000}
+#mini{background:#fff8e1;border:1px solid #ffc000;border-radius:5px;padding:6px 8px;margin:8px 0;font-size:13px;max-height:170px;overflow:auto}
 .tg{background:#ffc000;border-radius:3px;padding:1px 6px;font-weight:bold;font-size:12px}
 #info{display:none;background:#fff8e1;border:1px solid #ffc000;border-radius:5px;padding:8px 10px;margin:10px 0;font-size:14px}
 </style></head><body><main><h1>APRESENTAÇÃO DE EQUIPES</h1><div class="tabs"><button type="button" id="tAR" class="on">ARARUAMA</button><button type="button" id="tCF">CABO FRIO</button></div>
@@ -30,7 +31,7 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 <label style="grid-column:1/-1">Observação / Motivo da não apresentação<textarea id="obs" rows="3" style="width:100%;box-sizing:border-box;padding:9px;margin-top:3px;font:15px Arial" placeholder="Informe o motivo ou outra observação sobre a equipe"></textarea></label>
 </div>
 <button id="mais">+ Colaborador</button><button id="add">Adicionar equipe</button></section>
-<section><b>Equipes adicionadas</b><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="exportar">Exportar o dia</button> <button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
+<section><b>Equipes adicionadas</b><div id="mini"></div><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="exportar">Exportar o dia</button> <button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
 </main><datalist id="lv"></datalist><datalist id="lm"></datalist><datalist id="ln"></datalist>
 <script>/** @license
  *
@@ -516,7 +517,25 @@ $('data').onchange=()=>{lista();if($('pre').value)aplica($('pre').value)};
 $('pre').onchange=()=>{const p=$('pre').value;if(!p){['turno','placa','tel','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');return}
 aplica(p);};
 function reset(){$('pre').value='';['turno','placa','tel','sup','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');$('situacao').value='Apresentada';$('obs').value='';$('cols').innerHTML='';linha();linha()}
-function mostra(){try{localStorage.setItem('eq',JSON.stringify(eq))}catch(e){}
+function mini(){
+  const box=$('mini');if(!box)return;
+  const itens=eqB();
+  box.innerHTML='';
+  if(!itens.length){box.innerHTML='<i>Nenhuma equipe adicionada ainda.</i>';return}
+  const t=document.createElement('div');
+  t.innerHTML='<b>'+itens.length+' equipe'+(itens.length>1?'s':'')+' na lista</b> <small>(toque para remover)</small>';
+  box.appendChild(t);
+  itens.forEach(e=>{
+    const l=document.createElement('div');
+    const nomes=(e.cols||[]).map(c=>c[1]+(c[3]?' (CHEFE)':'')).filter(Boolean).join(', ');
+    l.textContent=(e.situacao==='Não apresentada'?'✗ ':'✓ ')+e.pre+' · '+(e.turno||'-')+' · '+e.placa+' · '+e.sup+(nomes?' · '+nomes:'')+(e.obs?' · Obs.: '+e.obs:'');
+    l.style.cssText='border-top:1px solid #eee;padding:3px 0;cursor:pointer';
+    l.title='Toque para remover esta equipe';
+    l.onclick=()=>{if(confirm('Remover a equipe '+e.pre+' da lista?')){eq.splice(eq.indexOf(e),1);mostra();lista()}};
+    box.appendChild(l);
+  });
+}
+function mostra(){try{localStorage.setItem('eq',JSON.stringify(eq))}catch(e){}mini();
 $('lista').innerHTML='';eqB().forEach(e=>{const li=document.createElement('li');li.textContent=`${e.pre} · ${e.placa} · ${e.situacao||'Apresentada'} · ${(e.cols||[]).map(c=>c[1]).filter(Boolean).join(', ')}`;
 const x=document.createElement('button');x.textContent='Remover';x.onclick=()=>{eq.splice(eq.indexOf(e),1);mostra();lista()};li.appendChild(x);$('lista').appendChild(li)})}
 $('mais').onclick=()=>linha();
@@ -527,7 +546,7 @@ else if(v)cols.push([v,todos()[v][0],'',h])});
 const situacao=$('situacao').value;
 if(!$('pre').value.trim()||!$('placa').value.trim()||!$('tel').value.trim()||!$('sup').value||(situacao==='Apresentada'&&!cols.length)){alert(situacao==='Apresentada'?'Para equipe apresentada, informe prefixo, supervisor e ao menos um colaborador.':'Preencha prefixo, placa, telefone e supervisor.');return}
 const e={pre:lbl($('pre').value.trim().toUpperCase()),cols,situacao,obs:$('obs').value.trim(),data:$('data').value,base:$('base').value};['turno','placa','tel','sup','ini','fim'].forEach(k=>e[k]=$(k).value.trim());eq.push(e);enviar(e);mostra();reset();lista()};
-$('exportar').onclick=exportarDia; $('limpar').onclick=()=>{if(confirm('Apagar todas as equipes da lista de '+BN[$('base').value]+'?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista()}};
+$('exportar').onclick=exportarDia; $('limpar').onclick=()=>{if(confirm('Apagar todas as equipes da lista de '+BN[$('base').value]+'?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista();mini()}};
 function aba(b){$('base').value=b;['AR','CF'].forEach(x=>$('t'+x).className=x===b?'on':'');carregaPref();reset();mostra();lista()}
 $('tAR').onclick=()=>aba('AR');$('tCF').onclick=()=>aba('CF');
 
