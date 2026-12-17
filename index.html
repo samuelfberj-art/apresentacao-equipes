@@ -14,6 +14,10 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 #plano li{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:5px 0;margin:0;font-size:13px}
 #plano li span{flex:1}#plano li.ok{color:#2e7d32}#plano li button{margin:0;padding:5px 10px;font-size:13px}
 .c{grid-template-columns:1fr auto}.c .x{grid-column:1/-1;display:none;grid-template-columns:1fr 2fr;gap:6px}.tabs{display:flex;gap:0}.tabs button{flex:1;margin:0;border-radius:0;background:#ddd;padding:12px;font-size:16px}.tabs button.on{background:#ffc000}
+#atual{display:none;background:#e8f5e9;border:2px solid #2e7d32;border-radius:6px;padding:8px 10px;margin-top:12px;font-size:13px}
+#atual b{color:#1b5e20}
+#atual ul{margin:6px 0 0;padding:0;list-style:none}
+#atual li{border-top:1px solid #c8e6c9;padding:3px 0}
 #mini{background:#fff8e1;border:1px solid #ffc000;border-radius:5px;padding:6px 8px;margin:8px 0;font-size:13px;max-height:170px;overflow:auto}
 .tg{background:#ffc000;border-radius:3px;padding:1px 6px;font-weight:bold;font-size:12px}
 #info{display:none;background:#fff8e1;border:1px solid #ffc000;border-radius:5px;padding:8px 10px;margin:10px 0;font-size:14px}
@@ -21,6 +25,7 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 <section class="g"><label style="display:none">Base<select id="base"><option value="AR">Araruama</option><option value="CF">Cabo Frio</option></select></label><label>Data<input type="date" id="data"></label></section>
 <section id="plano"><div class="pl"><b id="plt">Planejamento do dia (Araruama)</b><small id="plinfo"></small>
 </div><ul id="plul"></ul></section>
+<div id="atual"></div>
 <section><div class="g">
 <label>Prefixo<select id="pre"><option value="">Selecione o prefixo</option></select></label><label>Turno<input id="turno"></label><label>Placa<input id="placa"></label><label>Telefone<input id="tel" type="tel"></label>
 <label>Supervisor<select id="sup"><option value="">Selecione</option><option>NELILTON BARROS</option><option>ALEXSANDRO BORGES</option><option>JEFFERSON</option></select></label><label>Início<input id="ini" type="time"></label><label>Fim<input id="fim" type="time"></label></div>
@@ -505,7 +510,7 @@ const ops=Object.entries(todos()).sort((x,y)=>x[1][0].localeCompare(y[1][0])).ma
 r.innerHTML='<select class="m"><option value="">Selecione o colaborador</option>'+ops+'<option value="__outro">➕ Outro (não está na lista)</option></select><label><input type="checkbox" class="h">Chefe</label><div class="x"><input class="xm" placeholder="Matrícula"><input class="xn" placeholder="Nome completo"></div>';
 const sl=r.querySelector('select'),x=r.querySelector('.x');
 sl.onchange=()=>{x.style.display=sl.value==='__outro'?'grid':'none'};
-$('cols').appendChild(r)}
+sl.addEventListener('change',atualLive);r.querySelector('.h').addEventListener('change',atualLive);r.querySelector('.xm').addEventListener('input',atualLive);r.querySelector('.xn').addEventListener('input',atualLive);$('cols').appendChild(r);atualLive()}
 function preenche(t){aplica(kc(t))}
 const ja=t=>eqB().some(e=>e.pre===lbl(kc(t))&&e.data===$('data').value);
 function lista(){const l=$('plul');l.innerHTML='';const p=plano();
@@ -517,6 +522,33 @@ $('data').onchange=()=>{lista();if($('pre').value)aplica($('pre').value)};
 $('pre').onchange=()=>{const p=$('pre').value;if(!p){['turno','placa','tel','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');return}
 aplica(p);};
 function reset(){$('pre').value='';['turno','placa','tel','sup','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');$('situacao').value='Apresentada';$('obs').value='';$('cols').innerHTML='';linha();linha()}
+function atualLive(){
+  const box=$('atual');if(!box)return;
+  const vinculadas=eqB().filter(x=>x.data===$('data').value&&x.pre===$('pre').value.trim().toUpperCase());
+  const cols=[...$('cols').children].map(r=>{
+    const v=r.querySelector('select').value,h=r.querySelector('.h').checked;
+    if(v==='__outro'){const m=r.querySelector('.xm').value.trim(),n=r.querySelector('.xn').value.trim().toUpperCase();return n?{t:(m?m+' - ':'')+n+(h?' (CHEFE)':''),ok:true}:null}
+    if(!v)return null;
+    const n=(todos()[v]||[])[0]||'';return {t:(v? v+' - ':'')+n+(h?' (CHEFE)':''),ok:true};
+  }).filter(Boolean);
+  const itens=[];
+  $('pre').value.trim()&&itens.push('Prefixo: <b>'+$('pre').value.trim()+'</b>'+(($('turno').value.trim())?' · Turno '+$('turno').value.trim():'')+(($('placa').value.trim())?' · Placa '+$('placa').value.trim():''));
+  $('tel').value.trim()&&itens.push('Telefone: '+$('tel').value.trim());
+  $('sup').value&&itens.push('Supervisor: '+$('sup').value);
+  ($('ini').value||$('fim').value)&&itens.push('Horário: '+($('ini').value||'-')+' às '+($('fim').value||'-'));
+  itens.push('Situação: <b>'+$('situacao').value+'</b>');
+  $('obs').value.trim()&&itens.push('Observação: '+$('obs').value.trim());
+  const tem=itens.length>2||cols.length||$('pre').value.trim();
+  if(!tem&&!vinculadas.length){box.style.display='none';return}
+  box.style.display='block';
+  let h='<b>Equipe em preenchimento</b> — confira antes de adicionar:<ul>';
+  itens.forEach(t=>h+='<li>'+t+'</li>');
+  if(cols.length){h+='<li>Colaboradores: '+cols.map(c=>c.t).join('; ')+'</li>'}
+  else{h+='<li>Nenhum colaborador selecionado</li>'}
+  h+='</ul>';
+  if(vinculadas.length&&!cols.length){h+='<small>Esta viatura já tem '+vinculadas.length+' equipe(s) registrada(s) — '+vinculadas.map(x=>x.situacao||'Apresentada').join(', ')+'</small>'}
+  box.innerHTML=h;
+}
 function mini(){
   const box=$('mini');if(!box)return;
   const itens=eqB();
@@ -539,6 +571,7 @@ function mostra(){try{localStorage.setItem('eq',JSON.stringify(eq))}catch(e){}mi
 $('lista').innerHTML='';eqB().forEach(e=>{const li=document.createElement('li');li.textContent=`${e.pre} · ${e.placa} · ${e.situacao||'Apresentada'} · ${(e.cols||[]).map(c=>c[1]).filter(Boolean).join(', ')}`;
 const x=document.createElement('button');x.textContent='Remover';x.onclick=()=>{eq.splice(eq.indexOf(e),1);mostra();lista()};li.appendChild(x);$('lista').appendChild(li)})}
 $('mais').onclick=()=>linha();
+['pre','turno','placa','tel','sup','ini','fim','situacao','obs'].forEach(k=>{const el=$(k);if(el){el.addEventListener('input',atualLive);el.addEventListener('change',atualLive)}});
 $('add').onclick=()=>{const cols=[];[...$('cols').children].forEach(r=>{const v=r.querySelector('select').value,h=r.querySelector('.h').checked;
 if(v==='__outro'){const m=r.querySelector('.xm').value.trim(),n=r.querySelector('.xn').value.trim().toUpperCase();
 if(n){cols.push([m,n,'',h]);if(m&&!todos()[m]){EX[m]=[n];try{localStorage.setItem(exKey(),JSON.stringify(EX))}catch(e){}}}}
