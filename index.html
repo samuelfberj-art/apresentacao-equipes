@@ -36,7 +36,7 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 <label style="grid-column:1/-1">Observação / Motivo da não apresentação<textarea id="obs" rows="3" style="width:100%;box-sizing:border-box;padding:9px;margin-top:3px;font:15px Arial" placeholder="Informe o motivo ou outra observação sobre a equipe"></textarea></label>
 </div>
 <button id="mais">+ Colaborador</button><button id="add">Adicionar equipe à lista</button></section>
-<section><b>Equipes adicionadas</b><div id="mini"></div><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="exportar">Exportar o dia</button> <button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
+<section><b>Equipes adicionadas</b><div id="mini"></div><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="exportar">Exportar o dia (CSV)</button> <button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
 </main><datalist id="lv"></datalist><datalist id="lm"></datalist><datalist id="ln"></datalist>
 <script>/** @license
  *
@@ -455,20 +455,26 @@ function dadosDe(e){return {data:e.data||'',base:(e.base||'AR')==='CF'?'Cabo Fri
 function exportarDia(){
   const todas=(window.__pendente||[]).concat(eq);
   if(!todas.length){alert('Nenhuma equipe na lista para exportar.');return}
-  const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  let h='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1"><tr>';
-  COLS_EXP.forEach(c=>h+='<th style="background:#ffc000">'+esc(c[0])+'</th>');
-  h+='</tr>';
-  todas.forEach(e=>{const d=dadosDe(e);h+='<tr>';COLS_EXP.forEach(c=>h+='<td>'+esc(d[c[1]])+'</td>');h+='</tr>'});
-  h+='</table></body></html>';
-  const blob=new Blob(['\ufeff'+h],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const campo=v=>{
+    let t=String(v==null?'':v);
+    t=t.replace(/\r?\n/g,' ').replace(/"/g,'""');
+    if(/[;"\n]/.test(t)||t.indexOf(';')>=0)t='"'+t+'"';
+    return t;
+  };
+  const linhas=[COLS_EXP.map(c=>campo(c[0])).join(';')];
+  todas.forEach(e=>{const d=dadosDe(e);linhas.push(COLS_EXP.map(c=>campo(d[c[1]])).join(';'))});
+  // ﻿ faz o Excel abrir os acentos corretamente; ; como separador (padrão brasileiro)
+  const csv='\ufeff'+linhas.join('\r\n');
+  const b=(todas[0].base||'AR')==='CF'?'Cabo-Frio':'Araruama';
+  const dt=(todas[0].data||'').split('-').reverse().join('-');
+  const nome='Apresentacao_Equipes_'+b+'_'+dt+'.csv';
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
-  const b=(todas[0].base||'AR')==='CF'?'Cabo-Frio':'Araruama';
-  a.href=url;a.download='Apresentacao_Equipes_'+b+'_'+(todas[0].data||'').split('-').reverse().join('-')+'.xls';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  if('download' in a){a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
+  else{window.open(url,'_blank')}
   window.__pendente=[];
+  alert('Arquivo '+nome+' gerado. Envie este arquivo para quem consolida as equipes.');
 }
 /* BANCO DE DADOS FIXO — extraído de "Planejamento Emergência Lagos - 2026.xlsx" (Araruama).
    Não depende da planilha original: tudo está dentro deste arquivo.
