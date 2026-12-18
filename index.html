@@ -36,7 +36,8 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 <label style="grid-column:1/-1">Observação / Motivo da não apresentação<textarea id="obs" rows="3" style="width:100%;box-sizing:border-box;padding:9px;margin-top:3px;font:15px Arial" placeholder="Informe o motivo ou outra observação sobre a equipe"></textarea></label>
 </div>
 <button id="mais">+ Colaborador</button><button id="add">Adicionar equipe à lista</button></section>
-<section><b>Equipes adicionadas</b><div id="mini"></div><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="exportar">Exportar o dia (CSV)</button> <button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
+<section><b>Equipes adicionadas</b><div id="mini"></div>
+<ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="exportar">Exportar o dia (CSV)</button> <button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
 </main><datalist id="lv"></datalist><datalist id="lm"></datalist><datalist id="ln"></datalist>
 <script>/** @license
  *
@@ -579,10 +580,25 @@ if(mesmo){l.style.background='#fff3cd';l.style.fontWeight='bold'}
     box.appendChild(l);
   });
 }
-function mostra(){try{localStorage.setItem('eq',JSON.stringify(eq))}catch(e){}mini();
-$('lista').innerHTML='';eqB().forEach(e=>{const li=document.createElement('li');li.textContent=`${e.pre} · ${e.placa} · ${e.situacao||'Apresentada'} · ${(e.cols||[]).map(c=>c[1]).filter(Boolean).join(', ')}`;
-const x=document.createElement('button');x.textContent='Remover';x.onclick=()=>{eq.splice(eq.indexOf(e),1);mostra();lista()};li.appendChild(x);$('lista').appendChild(li)})}
-$('mais').onclick=()=>linha();
+function mostra(){
+  try{localStorage.setItem('eq',JSON.stringify(eq))}catch(e){}
+  mini();
+  const l=$('lista');l.innerHTML='';
+  const d=$('data').value;
+  const itens=(typeof eqDia==='function'?eqDia():eqB());
+  if(!itens.length){l.innerHTML='<li style="list-style:none;color:#555">Nenhuma equipe adicionada ainda.</li>';return}
+  itens.forEach(e=>{
+    const li=document.createElement('li');
+    const nomes=(e.cols||[]).map(c=>c[1]).filter(Boolean).join(', ');
+    li.textContent=`${e.pre} · ${e.placa} · ${e.situacao||'Apresentada'} · ${nomes}`;
+    if(e.obs)li.textContent+=' · Obs.: '+e.obs;
+    const x=document.createElement('button');x.textContent='Remover';
+    x.onclick=()=>{eq.splice(eq.indexOf(e),1);mostra();lista()};
+    li.appendChild(x);
+    l.appendChild(li);
+  });
+}
+
 ['pre','turno','placa','tel','sup','ini','fim','situacao','obs'].forEach(k=>{const el=$(k);if(el){el.addEventListener('input',atualLive);el.addEventListener('change',atualLive)}});
 $('add').onclick=()=>{const cols=[];[...$('cols').children].forEach(r=>{const v=r.querySelector('select').value,h=r.querySelector('.h').checked;
 if(v==='__outro'){const m=r.querySelector('.xm').value.trim(),n=r.querySelector('.xn').value.trim().toUpperCase();
