@@ -35,7 +35,7 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 <label>Situação da equipe<select id="situacao"><option value="Apresentada">Apresentada</option><option value="Não apresentada">Não apresentada</option></select></label>
 <label style="grid-column:1/-1">Observação / Motivo da não apresentação<textarea id="obs" rows="3" style="width:100%;box-sizing:border-box;padding:9px;margin-top:3px;font:15px Arial" placeholder="Informe o motivo ou outra observação sobre a equipe"></textarea></label>
 </div>
-<button id="mais">+ Colaborador</button><button id="add">Adicionar equipe</button></section>
+<button id="mais">+ Colaborador</button><button id="add">Adicionar equipe à lista</button></section>
 <section><b>Equipes adicionadas</b><div id="mini"></div><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="exportar">Exportar o dia</button> <button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
 </main><datalist id="lv"></datalist><datalist id="lm"></datalist><datalist id="ln"></datalist>
 <script>/** @license
@@ -556,7 +556,10 @@ function mini(){
   box.innerHTML='';
   if(!itens.length){box.innerHTML='<i>Nenhuma equipe adicionada ainda.</i>';return}
   const t=document.createElement('div');
-  t.innerHTML='<b>'+itens.length+' equipe'+(itens.length>1?'s':'')+' na lista</b> <small>(toque para remover)</small>';
+  const apres=itens.filter(e=>(e.situacao||'Apresentada')==='Apresentada').length;
+  const nao=itens.filter(e=>e.situacao==='Não apresentada').length;
+  const colab=itens.reduce((n,e)=>n+((e.cols||[]).length),0);
+  t.innerHTML='<b>Controle das equipes adicionadas</b><br>'+itens.length+' equipe'+(itens.length>1?'s':'')+' na lista · '+apres+' apresentada'+(apres===1?'':'s')+' · '+nao+' não apresentada'+(nao===1?'':'s')+' · '+colab+' colaborador'+(colab===1?'':'es')+' <small>(toque numa linha para remover)</small>';
   box.appendChild(t);
   itens.forEach(e=>{
     const l=document.createElement('div');
@@ -581,6 +584,7 @@ if(n){cols.push([m,n,'',h]);if(m&&!todos()[m]){EX[m]=[n];try{localStorage.setIte
 else if(v)cols.push([v,todos()[v][0],'',h])});
 const situacao=$('situacao').value;
 if(!$('pre').value.trim()||!$('placa').value.trim()||!$('tel').value.trim()||!$('sup').value||(situacao==='Apresentada'&&!cols.length)){alert(situacao==='Apresentada'?'Para equipe apresentada, informe prefixo, supervisor e ao menos um colaborador.':'Preencha prefixo, placa, telefone e supervisor.');return}
+if(eqB().some(x=>x.data===$('data').value&&x.pre===lbl($('pre').value.trim().toUpperCase()))){if(!confirm('Esta viatura já está na lista desta data. Adicionar outra equipe para ela mesmo assim?'))return}
 const e={pre:lbl($('pre').value.trim().toUpperCase()),cols,situacao,obs:$('obs').value.trim(),data:$('data').value,base:$('base').value};['turno','placa','tel','sup','ini','fim'].forEach(k=>e[k]=$(k).value.trim());eq.push(e);enviar(e);mostra();reset();lista()};
 $('exportar').onclick=exportarDia; $('limpar').onclick=()=>{if(confirm('Apagar todas as equipes da lista de '+BN[$('base').value]+'?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista();mini()}};
 function aba(b){$('base').value=b;['AR','CF'].forEach(x=>$('t'+x).className=x===b?'on':'');carregaPref();reset();mostra();lista();mini();atualLive()}
