@@ -494,7 +494,7 @@ function resumoPDF(){
   });
   doc.autoTable({startY:y,head:[['#','VIATURA','PLACA','SUPERVISOR','SITUACAO','COLABORADORES']],body:corpo,theme:'grid',styles:{fontSize:8,valign:'middle'},headStyles:{fillColor:[255,192,0],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{0:{cellWidth:8,halign:'center'},1:{cellWidth:30},2:{cellWidth:22},3:{cellWidth:32},4:{cellWidth:24},5:{cellWidth:'auto'}}});
   const nome='Resumo_Equipes_'+base.replace(/ /g,'-')+'_'+dt.replace(/\//g,'-')+'.pdf';
-  doc.save(nome);
+  entrega(doc,nome);
 }
 /* BANCO DE DADOS FIXO — extraído de "Planejamento Emergência Lagos - 2026.xlsx" (Araruama).
    Não depende da planilha original: tudo está dentro deste arquivo.
@@ -523,6 +523,7 @@ $('plt').textContent='Planejamento do dia ('+BN[b]+')'}
 const dflt=new Date();$('data').value=new Date(dflt-dflt.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const plano=()=>{const d=$('data').value,b=$('base').value;return(PL[d+'|'+b]||[]).concat(b==='AR'?(PL[d+'|SIT']||[]).map(t=>Object.assign({s:1},t)):[])};
 const eqB=()=>eq.filter(e=>(e.base||'AR')===$('base').value);
+const eqBD=()=>eqB().filter(e=>e.data===$('data').value);
 const turnoDe=p=>(p.match(/-([ABC])$/)||[])[1]||TN[p]||'';
 const kc=x=>(x.s?'S:':'')+x.p,raw=k=>k.replace(/^S:/,''),lbl=k=>k.startsWith('S:')?k.slice(2)+' (SITRAFO)':k;
 const dados=p=>{const t=plano().find(x=>kc(x)===p);return t||(p.startsWith('S:')?PF.SIT[raw(p)]:PF[$('base').value][p])||null};
@@ -588,10 +589,22 @@ const situacao=$('situacao').value;
 if(!pf||!$('placa').value.trim()||!$('tel').value.trim()||!$('sup').value||(situacao==='Apresentada'&&!cols.length)){alert(situacao==='Apresentada'?'Para equipe apresentada, informe prefixo, supervisor e ao menos um colaborador.':'Preencha prefixo, placa, telefone e supervisor.');return}
 const e={pre:lbl(pf),cols,situacao,obs:$('obs').value.trim(),data:$('data').value,base:$('base').value};['turno','placa','tel','sup','ini','fim'].forEach(k=>e[k]=$(k).value.trim());if(novo&&!PF[e.base][pf]){PF[e.base][pf]={pl:e.placa,tel:e.tel,i:e.ini,f:e.fim};if(e.turno)TN[pf]=e.turno;try{const k='eqx_'+e.base,o=JSON.parse(localStorage.getItem(k))||{};o[pf]={pl:e.placa,tel:e.tel,i:e.ini,f:e.fim,t:e.turno};localStorage.setItem(k,JSON.stringify(o))}catch(x){}}
 eq.push(e);enviar(e);mostra();carregaPref();reset();lista()};
-$('resumo').onclick=resumoPDF; $('limpar').onclick=()=>{if(confirm('Apagar todas as equipes da lista de '+BN[$('base').value]+'?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista()}};
+$('resumo').onclick=resumoPDF; $('limpar').onclick=()=>{if(confirm('Apagar TODAS as equipes de '+BN[$('base').value]+' (de todas as datas)?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista()}};
 function aba(b){$('base').value=b;['AR','CF','GR'].forEach(x=>$('t'+x).className=x===b?'on':'');carregaPref();reset();mostra();lista();mini()}
 $('tAR').onclick=()=>aba('AR');$('tCF').onclick=()=>aba('CF');$('tGR').onclick=()=>aba('GR');
 
+function textoApres(){const dt=$('data').value.split('-').reverse().join('/'),L=['*APRESENTAÇÃO DE EQUIPES - '+BN[$('base').value].toUpperCase()+' - '+dt+'*'];
+const ap=eqBD().filter(e=>(e.situacao||'Apresentada')==='Apresentada'),na=eqBD().filter(e=>e.situacao==='Não apresentada');
+ap.forEach(e=>{L.push('','*'+e.pre+'* · Turno '+(e.turno||'-')+' · '+e.placa+' · '+e.tel+' · Sup.: '+(e.sup||'-')+' · '+e.ini+'–'+e.fim);(e.cols||[]).forEach(c=>L.push('- '+(c[0]?c[0]+' ':'')+c[1]+(c[3]?' (CHEFE)':'')))});
+if(na.length){L.push('','*NÃO APRESENTADAS*');na.forEach(e=>L.push('- '+e.pre+' · '+e.placa+' · '+(e.obs||'Não informado')))}
+return L.join('\n')}
+function semPDF(r){const tx=textoApres(),b=document.createElement('div'),st='display:block;box-sizing:border-box;width:100%;padding:12px;border-radius:5px;font-weight:bold;text-align:center;margin-top:8px;font-size:15px;border:1px solid #000;background:#fff;color:#000;text-decoration:none';
+b.innerHTML='<div style="margin-top:10px;padding:8px;background:#fff8e1;border:1px solid #ffc000;border-radius:5px;font-size:13px">Se o PDF não baixar (o leitor do WhatsApp bloqueia downloads), abra este arquivo no <b>Chrome</b> ou envie a apresentação em texto:</div>';
+const w=document.createElement('a');w.href='https://wa.me/?text='+encodeURIComponent(tx);w.target='_blank';w.rel='noopener';w.textContent='💬 Enviar texto pelo WhatsApp';w.style.cssText=st;
+const c=document.createElement('button');c.type='button';c.textContent='📋 Copiar texto';c.style.cssText=st;
+const t=document.createElement('textarea');t.value=tx;t.readOnly=true;t.rows=8;t.style.cssText='width:100%;box-sizing:border-box;margin-top:8px;font-size:13px';
+c.onclick=()=>{const ok=()=>{c.textContent='✅ Copiado'};try{navigator.clipboard.writeText(tx).then(ok,()=>{t.select();document.execCommand('copy');ok()})}catch(e){t.select();try{document.execCommand('copy');ok()}catch(x){}}};
+b.appendChild(w);b.appendChild(c);b.appendChild(t);r.appendChild(b)}
 function entrega(doc,nome){
  const r=$('pdfres');r.innerHTML='';
  try{
@@ -605,11 +618,12 @@ function entrega(doc,nome){
   else{try{doc.save(nome)}catch(e){}}
   a.scrollIntoView&&a.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(e){alert('Não foi possível gerar o PDF: '+(e&&e.message||e))}
+  semPDF(r);
 }
-$('pdf').onclick=()=>{if(!eqB().length){alert('Adicione ao menos uma equipe.');return}
+$('pdf').onclick=()=>{if(!eqBD().length){alert('Adicione ao menos uma equipe nesta data.');return}
 const doc=new jspdf.jsPDF({orientation:'landscape'}),dt=$('data').value.split('-').reverse().join('/'),base=$('base').selectedOptions[0].text.toUpperCase();
-const apresentadas=eqB().filter(e=>(e.situacao||'Apresentada')==='Apresentada');
-const naoApresentadas=eqB().filter(e=>e.situacao==='Não apresentada');
+const apresentadas=eqBD().filter(e=>(e.situacao||'Apresentada')==='Apresentada');
+const naoApresentadas=eqBD().filter(e=>e.situacao==='Não apresentada');
 const h=(content,extra)=>({content,...extra});
 if(apresentadas.length){
 const body=[];[...apresentadas].sort((a,b)=>(a.turno||'').localeCompare(b.turno||'')).forEach((e,i,a)=>{
