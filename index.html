@@ -18,7 +18,7 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 .tg{background:#ffc000;border-radius:3px;padding:1px 6px;font-weight:bold;font-size:12px}
 #info{display:none;background:#fff8e1;border:1px solid #ffc000;border-radius:5px;padding:8px 10px;margin:10px 0;font-size:14px}
 #prod{display:none}main.prodv>section{display:none!important}main.prodv>#prod{display:block!important}#prod .pr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-bottom:1px solid #ccc;padding:8px 0}#prod .pr b,#prod .pr .o{grid-column:1/-1}#prod input,#prod select{width:100%;box-sizing:border-box;padding:8px}
-#incid input,#incid select{width:100%;box-sizing:border-box;padding:8px}.tabs{flex-wrap:wrap}
+#incid input,#incid select,#incid textarea{font:15px Arial;width:100%;box-sizing:border-box;padding:8px}.tabs{flex-wrap:wrap}
 #colab input,#colab select{box-sizing:border-box;padding:8px;width:100%}#colab .cl{border-bottom:1px solid #ccc;padding:6px 0}
 </style></head><body><main><h1>APRESENTAÇÃO DE EQUIPES</h1><div class="tabs"><button type="button" id="tAR" class="on">ARARUAMA</button><button type="button" id="tCF">CABO FRIO</button><button type="button" id="tGR">GRUPO</button><button type="button" id="tPR">PRODUTIVIDADE</button></div>
 <section class="g"><label style="display:none">Base<select id="base"><option value="AR">Araruama</option><option value="CF">Cabo Frio</option><option value="GR">Grupo</option></select></label><label>Data<input type="date" id="data"></label></section>
@@ -544,7 +544,7 @@ const exKey=()=>'extras_'+$('base').value;
 const lerX=b=>{try{return JSON.parse(localStorage.getItem('extras_'+b))||{}}catch(e){return {}}};
 const todos=()=>Object.assign({},COL.AR,COL.CF,lerX('AR'),lerX('CF'),EF,EX);
 /* VENCIMENTO DO BR (planilha BR_S_EMERGENCIA_LAGOS) */
-const VAL={"35937":"2027-03-10","36308":"2027-02-20","35220":"2027-01-30","37109":"2027-03-23","36322":"2026-01-07","29375":"2027-02-02","32049":"2027-01-25","35654":"2027-02-28","36163":"2027-02-28","37091":"2027-03-14","30949":"2027-01-30","34312":"2027-01-09","36348":"2026-02-02","26600":"2026-03-05","35803":"2027-02-02","32058":"2027-01-05","30961":"2027-03-05","31556":"2027-03-14","28126":"2027-01-26","35592":"2027-01-30","37076":"EXPIRADO","32432":"2027-01-30","35621":"2027-02-26","35935":"2027-03-16","34654":"2027-01-25","34298":"2027-02-03","26609":"EXPIRADO","35727":"2027-01-29","35652":"2027-01-24","34557":"2026-12-24","34451":"2027-03-01","32555":"2027-01-03","34770":"2027-02-26","36218":"2027-01-30","33850":"2027-03-03","29488":"2027-02-25","34655":"2027-01-05","29600":"2027-01-20","32560":"2027-01-03","31606":"2027-02-05","35676":"EXPIRADO","36152":"2027-01-24","34606":"2027-01-15","35182":"2027-02-03","34448":"2027-01-24","37116":"2027-02-02","39857":"2027-02-02","36319":"2027-02-03","34779":"2026-12-24","37079":"2026-03-14","40195":"EXPIRADO"};
+const VAL={"35937":"2027-03-10","36308":"2027-02-20","35220":"2027-01-30","37109":"2026-12-24","36322":"2026-01-07","29375":"2027-02-02","32049":"2027-01-25","35654":"2027-02-28","36163":"2027-02-28","37091":"2027-03-14","30949":"2027-01-30","34312":"2027-01-09","36348":"2026-02-02","26600":"2026-03-05","35803":"2027-02-02","32058":"2027-01-05","30961":"2027-03-05","31556":"2027-03-14","28126":"2027-01-26","35592":"2027-01-30","37076":"EXPIRADO","32432":"2027-01-30","35621":"2027-02-26","35935":"2027-03-16","34654":"2027-01-25","34298":"2027-02-03","26609":"EXPIRADO","35727":"2027-01-29","35652":"2027-01-24","34557":"2026-12-24","34451":"2027-03-01","32555":"2027-01-03","34770":"2027-02-26","36218":"2027-01-30","33850":"2027-03-03","29488":"2027-02-25","34655":"2027-01-05","29600":"2027-01-20","32560":"2027-01-03","31606":"2027-02-05","35676":"EXPIRADO","36152":"2027-01-24","34606":"2027-01-15","35182":"2027-02-03","34448":"2027-01-24","37116":"2027-02-02","39857":"2027-02-02","36319":"2027-02-03","34779":"2026-12-24","37079":"2026-03-14","40195":"EXPIRADO"};
 function avisoBR(r,m){const a=r.querySelector('.venc');if(!m||m==='__outro'&&!r.querySelector('.xm').value.trim()){a.style.display='none';return}
 if(m==='__outro')m=r.querySelector('.xm').value.trim();
 const v=VAL[m];let t,c='#fff8e1',b='#ffc000';
@@ -686,6 +686,7 @@ let OK={};try{OK=JSON.parse(localStorage.getItem('concluidas'))||{}}catch(e){}
 const salvaOK=()=>{try{localStorage.setItem('concluidas',JSON.stringify(OK))}catch(e){}};
 const incDe=p=>IN.filter(i=>i.p===p&&i.d===$('pdata').value);
 const pronta=x=>!!(OK[$('pdata').value+'|'+x.p]&&incDe(x.p).length);
+const temImp=p=>incDe(p).some(i=>i.prod==='Improdutiva');
 const reabre=(d,p)=>{if(OK[d+'|'+p]){delete OK[d+'|'+p];salvaOK()}};
 function conta(){PR.forEach(x=>{const m=incDe(x.p);x.bt=m.filter(i=>i.ten==='BT').length;x.mt=m.filter(i=>i.ten==='MT').length;
   if(x.man)return;
@@ -700,9 +701,10 @@ function desenhaProd(){
     r.querySelector('b').textContent=x.p+(x.t?' · Turno '+x.t:'');
     const txt=(t)=>{const d=document.createElement('div');d.style.gridColumn='1/-1';d.textContent=t;r.querySelector('b').after(d);return d};
     const inc=incDe(x.p),cs=colabsDe($('pdata').value,x.p);
-    inc.slice().reverse().forEach(n=>txt((n.num?'INC '+n.num:'Incidência sem número')+' · '+n.prod+' · '+n.ten));
+    inc.slice().reverse().forEach(n=>txt(n.prod+' · '+n.ten+(n.prod==='Improdutiva'?(n.num?' · INC '+n.num:'')+(n.mot?' · '+n.mot:''):'')));
     if(!inc.length)txt('Nenhuma incidência lançada.');
     txt('Colaboradores: '+(cs.map(c=>c.n+(c.h?' (CHEFE)':'')).join(', ')||'nenhum'));
+    if(!temImp(x.p))r.querySelector('[data-k="obs"]').style.display='none';
     botao(r,'Editar equipe',()=>{$('cpre').value=x.p;abreCO();$('cpre').scrollIntoView({behavior:'smooth',block:'center'})});
     r.querySelectorAll('input').forEach(c=>{c.value=x[c.dataset.k];c.oninput=()=>{PR[i][c.dataset.k]=c.value;if(c.dataset.k!=='obs')PR[i].man=1;salva();$('pres').innerHTML=''}});
     l.appendChild(r);
@@ -724,14 +726,15 @@ $('ppng').onclick=()=>{
   const W=[420,90,130,130,150,70,70,340],T=W.reduce((a,b)=>a+b),c=document.createElement('canvas'),g=c.getContext('2d');
   const quebra=(t,w)=>{g.font='18px Arial';const o=[''];for(const ch of String(t)){if(ch==='\n'){o.push('');continue}if(g.measureText(o[o.length-1]+ch).width>w-14)o.push('');o[o.length-1]+=ch}return o};
   const soma=k=>V.reduce((a,x)=>a+(+x[k]||0),0);
-  const linhas=V.map(x=>[[x.p,...colabsDe($('pdata').value,x.p).map(c=>c.n+(c.h?' (CHEFE)':''))].join('\n'),x.t,x.o||'0',x.e||'0',x.n||'0',x.bt||'0',x.mt||'0',x.obs]);
+  const linhas=V.map(x=>[[x.p,...colabsDe($('pdata').value,x.p).map(c=>c.n+(c.h?' (CHEFE)':''))].join('\n'),x.t,x.o||'0',x.e||'0',x.n||'0',x.bt||'0',x.mt||'0',temImp(x.p)?x.obs:'']);
   linhas.push(['TOTAL','',soma('o'),soma('e'),soma('n'),soma('bt'),soma('mt'),'']);
   const q=linhas.map(l=>l.map((v,k)=>quebra(v,W[k]))),alt=q.map(l=>Math.max(...l.map(a=>a.length))*24+16);
   const og=$('pobs').value.trim();const gl=og?quebra(og,T):[];
-  const WI=[260,520,330,210];
+  const WI=[500,500,400],WM=[260,120,220,800];
   const incs=IN.filter(i=>bases().includes(i.b)&&i.d===$('pdata').value).sort((a,b)=>a.p.localeCompare(b.p));
-  const qi=incs.map(i=>[i.p,i.num||'-',i.prod,i.ten].map((v,k)=>quebra(v,WI[k]))),ai=qi.map(l=>Math.max(...l.map(a=>a.length))*24+16);
-  c.width=T+40;c.height=150+alt.reduce((a,b)=>a+b)+(incs.length?110+ai.reduce((a,b)=>a+b):0)+(gl.length?gl.length*24+60:0);
+  const qi=incs.map(i=>[i.p,i.prod,i.ten].map((v,k)=>quebra(v,WI[k]))),ai=qi.map(l=>Math.max(...l.map(a=>a.length))*24+16);
+  const qm=incs.filter(i=>i.prod==='Improdutiva').map(i=>[i.p,i.ten,i.num||'-',i.mot||'-'].map((v,k)=>quebra(v,WM[k]))),am=qm.map(l=>Math.max(...l.map(a=>a.length))*24+16);
+  c.width=T+40;c.height=150+alt.reduce((a,b)=>a+b)+(incs.length?110+ai.reduce((a,b)=>a+b):0)+(qm.length?110+am.reduce((a,b)=>a+b):0)+(gl.length?gl.length*24+60:0);
   g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
   g.fillStyle='#000';g.textAlign='center';g.textBaseline='middle';g.font='bold 28px Arial';
   g.fillText('PRODUTIVIDADE - '+BN[$('pbase').value].toUpperCase()+' - '+$('pdata').value.split('-').reverse().join('/'),c.width/2,45);
@@ -741,8 +744,13 @@ $('ppng').onclick=()=>{
   q.forEach((l,i)=>{const tot=i===q.length-1;faz(l,alt[i],tot?'#ffc000':'#fff','#000',tot)});
   if(incs.length){
     y+=20;g.fillStyle='#000';g.textAlign='left';g.font='bold 20px Arial';g.fillText('INCIDÊNCIAS',20,y+14);g.textAlign='center';y+=36;
-    faz(['VIATURA','Nº INCIDÊNCIA','SITUAÇÃO','BT / MT'].map(t=>[t]),44,'#000','#fff',true,WI);
+    faz(['VIATURA','SITUAÇÃO','BT / MT'].map(t=>[t]),44,'#000','#fff',true,WI);
     qi.forEach((l,i)=>faz(l,ai[i],'#fff','#000',false,WI));
+  }
+  if(qm.length){
+    y+=20;g.fillStyle='#000';g.textAlign='left';g.font='bold 20px Arial';g.fillText('IMPRODUTIVAS',20,y+14);g.textAlign='center';y+=36;
+    faz(['VIATURA','BT / MT','Nº INCIDÊNCIA','OBSERVAÇÃO'].map(t=>[t]),44,'#000','#fff',true,WM);
+    qm.forEach((l,i)=>faz(l,am[i],'#fff','#000',false,WM));
   }
   if(gl.length){g.fillStyle='#000';g.textAlign='left';g.font='bold 20px Arial';g.fillText('OBSERVAÇÕES GERAIS:',20,y+28);g.font='18px Arial';gl.forEach((t,j)=>g.fillText(t,20,y+56+j*24))}
   const nome='Produtividade_'+BN[$('pbase').value].replace(/ /g,'_')+'_'+$('pdata').value+'.png';
@@ -775,13 +783,15 @@ const bases=()=>$('pbase').value==='ALL'?['AR','CF']:[$('pbase').value];
 const grupos=bs=>'<option value="">Selecione a equipe</option>'+bs.map(b=>'<optgroup label="'+(b==='AR'?'Araruama':'Cabo Frio')+'">'+PREF[b].map(p=>'<option>'+p+'</option>').join('')+'</optgroup>').join('')+'<option value="__nova">➕ Outra equipe (não está na lista)</option>';
 function linhaIN(i){
   const r=document.createElement('div');r.className='g ir';
-  r.innerHTML='<label>Nº da incidência (opcional)<input class="num"></label><label>Foi produtiva?<select class="prod"><option value="">Selecione</option><option>Produtiva</option><option>Improdutiva</option></select></label><label>Tensão<select class="ten"><option value="">Selecione</option><option>BT</option><option>MT</option></select></label>';
-  if(i)['num','prod','ten'].forEach(k=>r.querySelector('.'+k).value=i[k]);
+  r.innerHTML='<label>Foi produtiva?<select class="prod"><option value="">Selecione</option><option>Produtiva</option><option>Improdutiva</option></select></label><label>Tensão<select class="ten"><option value="">Selecione</option><option>BT</option><option>MT</option></select></label><label class="imp">Nº da incidência<input class="num"></label><label class="imp" style="grid-column:1/-1">Observação da improdutiva<textarea class="mot" rows="3" placeholder="Descreva o motivo da improdutividade"></textarea></label>';
+  if(i)['num','prod','ten','mot'].forEach(k=>r.querySelector('.'+k).value=i[k]||'');
+  const ver=()=>r.querySelectorAll('.imp').forEach(e=>e.style.display=r.querySelector('.prod').value==='Improdutiva'?'':'none');
+  r.querySelector('.prod').onchange=ver;ver();
   botao(r,'Remover incidência',()=>{r.remove();gravaIN()});
   $('irows').appendChild(r);
 }
 function abreIN(){$('irows').innerHTML='';const p=$('cpre').value;if(!p)return;const m=incDe(p);m.forEach(linhaIN);if(!m.length)linhaIN()}
-const lidas=()=>[...$('irows').children].map(r=>({num:r.querySelector('.num').value.trim(),prod:r.querySelector('.prod').value,ten:r.querySelector('.ten').value}));
+const lidas=()=>[...$('irows').children].map(r=>{const v=k=>r.querySelector('.'+k).value.trim(),prod=v('prod'),imp=prod==='Improdutiva';return{prod,ten:v('ten'),num:imp?v('num'):'',mot:imp?v('mot'):''}});
 function gravaIN(){
   const p=$('cpre').value,d=$('pdata').value;if(!p||!d)return;
   IN=IN.filter(i=>!(i.p===p&&i.d===d)).concat(lidas().filter(i=>i.prod&&i.ten).map(i=>Object.assign({b:p.slice(0,2),d,p},i)));
@@ -794,7 +804,8 @@ $('iok').onclick=()=>{
   if(!p||!d){alert('Escolha a data e a equipe.');return}
   if(![...$('clin').querySelectorAll('select')].some(s=>s.value)){alert('Informe ao menos um colaborador.');return}
   if(!lidas().some(i=>i.prod&&i.ten)){alert('Adicione ao menos uma incidência completa.');return}
-  if(lidas().some(i=>(i.num||i.prod||i.ten)&&!(i.prod&&i.ten))){alert('Há incidência incompleta: informe se foi produtiva e a tensão.');return}
+  if(lidas().some(i=>(i.prod||i.ten)&&!(i.prod&&i.ten))){alert('Há incidência incompleta: informe se foi produtiva e a tensão.');return}
+  if(lidas().some(i=>i.prod==='Improdutiva'&&!(i.num&&i.mot))){alert('Na atividade improdutiva, informe o nº da incidência e a observação.');return}
   $('clin').onchange();
   if(!PR.some(x=>x.p===p))PR.push({p,t:turnoDe(p),o:'',e:'',n:'',obs:''});
   gravaIN();OK[d+'|'+p]=1;salvaOK();desenhaProd();
