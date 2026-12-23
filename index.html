@@ -17,7 +17,10 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 #mini{background:#fff8e1;border:1px solid #ffc000;border-radius:5px;padding:6px 8px;margin:8px 0;font-size:13px;max-height:170px;overflow:auto}
 .tg{background:#ffc000;border-radius:3px;padding:1px 6px;font-weight:bold;font-size:12px}
 #info{display:none;background:#fff8e1;border:1px solid #ffc000;border-radius:5px;padding:8px 10px;margin:10px 0;font-size:14px}
-</style></head><body><main><h1>APRESENTAÇÃO DE EQUIPES</h1><div class="tabs"><button type="button" id="tAR" class="on">ARARUAMA</button><button type="button" id="tCF">CABO FRIO</button><button type="button" id="tGR">GRUPO</button></div>
+#prod{display:none}main.prodv>section{display:none!important}main.prodv>#prod{display:block!important}#prod .pr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-bottom:1px solid #ccc;padding:8px 0}#prod .pr b,#prod .pr .o{grid-column:1/-1}#prod input,#prod select{width:100%;box-sizing:border-box;padding:8px}
+#incid input,#incid select{width:100%;box-sizing:border-box;padding:8px}.tabs{flex-wrap:wrap}
+#colab input,#colab select{box-sizing:border-box;padding:8px;width:100%}#colab .cl{border-bottom:1px solid #ccc;padding:6px 0}
+</style></head><body><main><h1>APRESENTAÇÃO DE EQUIPES</h1><div class="tabs"><button type="button" id="tAR" class="on">ARARUAMA</button><button type="button" id="tCF">CABO FRIO</button><button type="button" id="tGR">GRUPO</button><button type="button" id="tPR">PRODUTIVIDADE</button></div>
 <section class="g"><label style="display:none">Base<select id="base"><option value="AR">Araruama</option><option value="CF">Cabo Frio</option><option value="GR">Grupo</option></select></label><label>Data<input type="date" id="data"></label></section>
 <section id="plano"><div class="pl"><b id="plt">Planejamento do dia (Araruama)</b><small id="plinfo"></small>
 </div><ul id="plul"></ul></section>
@@ -30,8 +33,14 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 <label>Situação da equipe<select id="situacao"><option value="Apresentada">Apresentada</option><option value="Não apresentada">Não apresentada</option></select></label>
 <label style="grid-column:1/-1">Observação / Motivo da não apresentação<textarea id="obs" rows="3" style="width:100%;box-sizing:border-box;padding:9px;margin-top:3px;font:15px Arial" placeholder="Informe o motivo ou outra observação sobre a equipe"></textarea></label>
 </div>
-<button id="mais">+ Colaborador</button><button id="add">Adicionar equipe</button></section>
+<button id="mais">+ Colaborador</button><button type="button" id="cad">Cadastrar colaborador</button><button id="add">Adicionar equipe</button></section>
 <section><b>Equipes adicionadas</b><div id="mini"></div><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="resumo">Exportar resumo (PDF)</button><button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
+<section id="prod"><b>Produtividade do dia</b>
+<div class="g"><label>Base<select id="pbase"><option value="ALL">Araruama e Cabo Frio</option><option value="AR">Araruama</option><option value="CF">Cabo Frio</option></select></label><label>Data<input type="date" id="pdata"></label></div>
+<div id="colab"><p><b>Equipe, colaboradores e incidências</b></p><label>Equipe<select id="cpre"></select></label>
+<div id="clin"></div><button type="button" id="cmais">+ Colaborador</button><ol id="clista"></ol></div>
+<div id="incid"><p><b>Incidências atendidas por esta equipe</b></p><div id="irows"></div><button type="button" id="iadd">+ Incidência</button><button type="button" id="iok">Concluir produtividade do prefixo</button></div>
+<div id="presumo"><p><b>Resumo por equipe (confira antes de gerar o PNG)</b></p></div><div id="plin"></div><label>Observações gerais<textarea id="pobs" rows="3" style="width:100%;box-sizing:border-box;padding:9px"></textarea></label><button type="button" id="pmais" style="display:none">+ Equipe</button><button type="button" id="ppng">Gerar PNG</button><div id="pres"></div></section>
 </main><datalist id="lv"></datalist><datalist id="lm"></datalist><datalist id="ln"></datalist>
 <script>/** @license
  *
@@ -494,7 +503,7 @@ function resumoPDF(){
   });
   doc.autoTable({startY:y,head:[['#','VIATURA','PLACA','SUPERVISOR','SITUACAO','COLABORADORES']],body:corpo,theme:'grid',styles:{fontSize:8,valign:'middle'},headStyles:{fillColor:[255,192,0],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{0:{cellWidth:8,halign:'center'},1:{cellWidth:30},2:{cellWidth:22},3:{cellWidth:32},4:{cellWidth:24},5:{cellWidth:'auto'}}});
   const nome='Resumo_Equipes_'+base.replace(/ /g,'-')+'_'+dt.replace(/\//g,'-')+'.pdf';
-  entrega(doc,nome);
+  doc.save(nome);
 }
 /* BANCO DE DADOS FIXO — extraído de "Planejamento Emergência Lagos - 2026.xlsx" (Araruama).
    Não depende da planilha original: tudo está dentro deste arquivo.
@@ -503,7 +512,7 @@ function resumoPDF(){
    PF   = dados padrão de cada prefixo (placa, telefone, horário)
    PL   = planejamento diário (AAAA-MM-DD|BASE -> equipes e colaboradores escalados) · SIT = SITRAFO (Araruama) */
 const SUPS={AR:['NELILTON BARROS','ALEXSANDRO BORGES','JEFFERSON'],CF:['JANDERSON','CARLOS','DANIEL ARAUJO'],GR:['MATIAS']};
-const COL={"AR":{"34218":["PEDRO HENRIQUE COUTO DE MENDONCA"],"29375":["AMILSON FLORINDO LANCA"],"35654":["ANDERSON COSTA CONCEICAO"],"35937":["CARLOS EDUARDO DA SILVA FERREIRA"],"34312":["CARLOS JOSE DIAS PEREIRA"],"22739":["CARLOS JUNIOR VIRGINIO DE VASCONCELOS"],"32058":["CARLOS VINICIUS DA SILVA CAMPOS"],"32049":["DELEON SANTOS SILVA"],"37091":["DENIS CORREIA DA CONCEICAO"],"29434":["EDINAN SILVA DA CONCEICAO"],"30949":["ELENILSON SOARES GOMES"],"30961":["ENDRIL CONSTANTINO BARRETO"],"37109":["EZEQUIAS RODRIGUES OLIVEIRA"],"36308":["FERNANDO DE SOUSA ABRANTES FILHO"],"37076":["GERALDO FELIPE CLEMENTE JUNIOR"],"35803":["IGOR COELHO RAMOS DE SOUZA"],"34433":["IVERTON DOS SANTOS FRANCO CORREA"],"36322":["JOSE LUCAS XIMENES ALBERTINO GUIMARAES"],"26600":["JULIO CESAR CAETANO PAES"],"35540":["LEONARDO MAGALHAES REIS"],"28126":["LUCAS CARLOS LEITE CUNHA"],"36348":["LUCAS DA CONCEICAO PEREIRA"],"35592":["MATEUS NUNES CORREA"],"32432":["MATHEUS NEVES DA SILVA"],"35220":["MATHEUS RODRIGUES VIGAS CRUZ"],"32553":["MAX FELIPE MAGALHAES DA SILVA"],"36163":["PABLO DOMINGUES DE SOUZA"],"29123":["RAVEL DA SILVEIRA MESQUITA"],"30933":["RICARDO VIEIRA SOARES"],"29593":["THAYNAN PEIXOTO INOCENCIO"],"31556":["THIAGO FERNANDES ASSIS"],"35621":["YAN CARLOS PEREIRA DA SILVA"],"37041":["JAIME SABADINI DA ROCHA"],"36279":["EDSON SOUZA DAMACENO"],"22009":["MATHEUS BELO PINHEIRO"],"26624":["RODRIGO DE SOUZA AZEVEDO ALVES"],"28510":["GILMAX MACEDO DA SILVA"],"30939":["REWRYTON GUIMARAES PEREIRA"],"29490":["WHILKER LOPES DE AZEVEDO"],"23009":["ANDRE LUIS PIMENTEL SARDINHA"],"35935":["RAFAEL DUARTE GRANELLS"]},"CF":{"35803":["IGOR COELHO RAMOS DE SOUZA"],"36218":["CARLOS ROBERTO NEVES SILVA"],"35727":["FABIANO DA CONCEICAO FELIX"],"26609":["JOSE PHILIPE DA SILVA BARRETO"],"34654":["LORRAN ALVES BAPTISTA GOMES"],"34298":["MICHAEL SILVA VALENTIM"],"37108":["RENATO DE OLIVEIRA LEAL AGUIAR"],"33850":["THIAGO BARBOSA CAPUCHO"],"34770":["CARLOS HENRIQUE ALVES RIBEIRO"],"35266":["AILTON BERAL DE SOUZA"],"34557":["ALDIONOR VIEIRA DE SOUZA"],"34451":["GLAUCO ANTONIO DE MENDONCA FARIAS"],"29586":["JANDERSON GOMES MACHADO"],"22732":["MARIO DAVID BERTI DA SILVA"],"35652":["MESSIAS DA SILVA CORDEIRO"],"29600":["ROMERO FELIPE PEREIRA DA SILVA"],"29488":["VICTOR CARVALHO DOS SANTOS"],"32555":["FABIO SILVA"],"32560":["IGOR AZEVEDO RANGEL"],"37116":["JESSE PEREIRA OLIVEIRA"],"36152":["JHONATAN OLIVEIRA DE SAULA"],"39857":["JHONATHAN SOARES DAMASCENO"],"34655":["JOBSON DUTRA RANGEL"],"34779":["PATRICK RODRIGUES DA SILVA"],"34448":["WESLEY WILSON DA SILVA LECONTE"],"31606":["BRUNO BORGES DE ARAUJO"],"36319":["DAVI DO NASCIMENTO SAMPAIO"],"40195":["EDGAR DO NASCIMENTO NOVAES"],"35182":["EDON DOS SANTOS BASTOS"],"37079":["ELIAS FERREIRA DE OLIVEIRA"],"35676":["JHONY MACHADO SOUZA"],"40426":["LEANDRO RODRIGUES DAS DORES"],"34606":["LUCIANO MOREIRA CHAVES"]},"GR":{"37041":["JAIME SABADINI DA ROCHA"],"36279":["EDSON SOUZA DAMACENO"],"22009":["MATHEUS BELO PINHEIRO"],"26624":["RODRIGO DE SOUZA AZEVEDO ALVES"],"28510":["GILMAX MACEDO DA SILVA"],"30939":["REWRYTON GUIMARAES PEREIRA"],"29490":["WHILKER LOPES DE AZEVEDO"],"23009":["ANDRE LUIS PIMENTEL SARDINHA"],"34433":["IVERTON DOS SANTOS FRANCO CORREA"],"34218":["PEDRO HENRIQUE COUTO DE MENDONCA"]}};
+const COL={"AR":{"35937":["CARLOS EDUARDO DA SILVA FERREIRA"],"36308":["FERNANDO DE SOUSA ABRANTES FILHO"],"35220":["MATHEUS RODRIGUES VIGAS CRUZ"],"37109":["EZEQUIAS RODRIGUES OLIVEIRA"],"35540":["LEONARDO MAGALHAES REIS"],"36322":["JOSE LUCAS XIMENES ALBERTINO GUIMARAES"],"29375":["AMILSON FLORINDO LANCA"],"32049":["DELEON SANTOS SILVA"],"35654":["ANDERSON COSTA CONCEICAO"],"32553":["MAX FELIPE MAGALHAES DA SILVA"],"29434":["EDINAN SILVA DA CONCEICAO"],"35704":["RONALD AUGUSTO PECANHA"],"36163":["PABLO DOMINGUES DE SOUZA"],"37091":["DENIS CORREIA DA CONCEICAO"],"29123":["RAVEL DA SILVEIRA MESQUITA"],"30949":["ELENILSON SOARES GOMES"],"34312":["CARLOS JOSE DIAS PEREIRA"],"36348":["LUCAS DA CONCEICAO PEREIRA"],"34433":["IVERTON DOS SANTOS FRANCO CORREA"],"26600":["JULIO CESAR CAETANO PAES"],"35803":["IGOR COELHO RAMOS DE SOUZA"],"32058":["CARLOS VINICIUS DA SILVA CAMPOS"],"30961":["ENDRIL CONSTANTINO BARRETO"],"31556":["THIAGO FERNANDES ASSIS"],"22739":["CARLOS JUNIOR VIRGINIO DE VASCONCELOS"],"28126":["LUCAS CARLOS LEITE CUNHA"],"35592":["MATEUS NUNES CORREA"],"37076":["GERALDO FELIPE CLEMENTE JUNIOR"],"29593":["THAYNAN PEIXOTO INOCENCIO"],"32432":["MATHEUS NEVES DA SILVA"],"35621":["YAN CARLOS PEREIRA DA SILVA"],"30933":["RICARDO VIEIRA SOARES"],"35935":["RAFAEL DUARTE GRANELLS"]},"CF":{"34654":["LORRAN ALVES BAPTISTA GOMES"],"34298":["MICHAEL SILVA VALENTIM"],"35266":["AILTON BERAL DE SOUZA"],"26609":["JOSE PHILIPE DA SILVA BARRETO"],"35727":["FABIANO DA CONCEICAO FELIX"],"35652":["MESSIAS DA SILVA CORDEIRO"],"37108":["RENATO DE OLIVEIRA LEAL AGUIAR"],"34557":["ALDIONOR VIEIRA DE SOUZA"],"34451":["GLAUCO ANTONIO DE MENDONCA FARIAS"],"32555":["FABIO SILVA"],"34770":["CARLOS HENRIQUE ALVES RIBEIRO"],"36218":["CARLOS ROBERTO NEVES SILVA"],"33850":["THIAGO BARBOSA CAPUCHO"],"29488":["VICTOR CARVALHO DOS SANTOS"],"34655":["JOBSON DUTRA RANGEL"],"29600":["ROMERO FELIPE PEREIRA DA SILVA"],"29586":["JANDERSON GOMES MACHADO"],"32560":["IGOR AZEVEDO RANGEL"],"31606":["BRUNO BORGES DE ARAUJO"],"35676":["JHONY MACHADO SOUZA"],"36152":["JHONATAN OLIVEIRA DE SAULA"],"34606":["LUCIANO MOREIRA CHAVES"],"35182":["EDON DOS SANTOS BASTOS"],"34448":["WESLEY WILSON DA SILVA LECONTE"],"22732":["MARIO DAVID BERTI DA SILVA"],"37116":["JESSE PEREIRA OLIVEIRA"],"39857":["JHONATHAN SOARES DAMASCENO"],"36319":["DAVI DO NASCIMENTO SAMPAIO"],"34779":["PATRICK RODRIGUES DA SILVA"],"37079":["ELIAS FERREIRA DE OLIVEIRA"],"40195":["EDGAR DO NASCIMENTO NOVAES"],"40426":["LEANDRO RODRIGUES DAS DORES"]},"GR":{"37041":["JAIME SABADINI DA ROCHA"],"36279":["EDSON SOUZA DAMACENO"],"22009":["MATHEUS BELO PINHEIRO"],"26624":["RODRIGO DE SOUZA AZEVEDO ALVES"],"28510":["GILMAX MACEDO DA SILVA"],"30939":["REWRYTON GUIMARAES PEREIRA"],"29490":["WHILKER LOPES DE AZEVEDO"],"23009":["ANDRE LUIS PIMENTEL SARDINHA"],"34433":["IVERTON DOS SANTOS FRANCO CORREA"],"34218":["PEDRO HENRIQUE COUTO DE MENDONCA"]}};
 let EF={};
 const PREF={"GR":["AR060SXP","AR071LXP","AR070LXP","CP072LXP","CP073LXP"],"AR":["AR060SXP","AR252SOP-B","AR252SOP-C","AR253SOP-B","AR253SOP-C","AR254SOP-B","AR254SOP-C","AR259SOP-B","AR259SOP-C"],"SIT":["AR255"],"CF":["CF267SOP-B","CF267SOP-C","CF269SOP-B","CF269SOP-C","CF270SOP-B","CF270SOP-C","CF271SOP-B","CF271SOP-C"]};
 const PF={"GR":{"AR060SXP":{"pl":"TGZ-7B70","tel":"(22) 99910-3320","i":"07:00","f":"17:00"},"AR071LXP":{"pl":"TXW-2G84","tel":"","i":"07:00","f":"17:00"},"AR070LXP":{"pl":"TEC-2J59","tel":"","i":"07:00","f":"17:00"},"CP072LXP":{"pl":"TEC-2J43","tel":"","i":"07:00","f":"17:00"},"CP073LXP":{"pl":"UVH-7E97","tel":"","i":"07:00","f":"17:00"}},"AR":{"AR060SXP":{"pl":"TGZ-7B70","tel":"(22) 99910-3320","i":"07:00","f":"17:00"},"AR252SOP-B":{"pl":"UVI1B02","tel":"(21) 96781-9026","i":"07:00","f":"19:00"},"AR252SOP-C":{"pl":"UVI1B02","tel":"(21) 96781-9026","i":"19:00","f":"07:00"},"AR253SOP-B":{"pl":"TYK9I19","tel":"(21) 99705-1716","i":"07:00","f":"19:00"},"AR253SOP-C":{"pl":"TYK9I19","tel":"(21) 99705-1716","i":"19:00","f":"07:00"},"AR254SOP-B":{"pl":"TGX7I71","tel":"(22) 98835-0241","i":"07:00","f":"19:00"},"AR254SOP-C":{"pl":"TGX7I71","tel":"(22) 99895-7847","i":"19:00","f":"07:00"},"AR259SOP-B":{"pl":"UVI1A98","tel":"(22) 98835-0197","i":"07:00","f":"19:00"},"AR259SOP-C":{"pl":"UVI1A98","tel":"(22) 98835-0197","i":"19:00","f":"07:00"}},"SIT":{"AR255":{"pl":"TLN4D82","tel":"(22) 98835-0687","i":"07:00","f":"16:30"}},"CF":{"CF267SOP-B":{"pl":"TLN4D82","tel":"(22) 99989-6441","i":"07:00","f":"19:00"},"CF267SOP-C":{"pl":"TLN4D82","tel":"(22) 99989-6441","i":"19:00","f":"07:00"},"CF269SOP-B":{"pl":"SKO0A96","tel":"(22) 99856-4907","i":"07:00","f":"19:00"},"CF269SOP-C":{"pl":"SKO0A96","tel":"(22) 99856-4907","i":"19:00","f":"07:00"},"CF270SOP-B":{"pl":"UVI1A94","tel":"(22) 99903-8859","i":"07:00","f":"19:00"},"CF270SOP-C":{"pl":"UVI1A94","tel":"(22) 98835-0443","i":"19:00","f":"07:00"},"CF271SOP-B":{"pl":"TGW-4A52","tel":"(22) 98835-0573","i":"07:00","f":"19:00"},"CF271SOP-C":{"pl":"TAZ1E13","tel":"(22) 98835-0573","i":"19:00","f":"07:00"}}};
@@ -516,14 +525,13 @@ const BN={AR:'Araruama',CF:'Cabo Frio',GR:'Grupo'};
 function carregaPref(){if(!$('base').value)$('base').value='AR';const b=$('base').value;EF=COL[b];try{EX=JSON.parse(localStorage.getItem('extras_'+b))||{}}catch(e){EX={}}
 $('sup').innerHTML='<option value="">Selecione</option>'+SUPS[b].map(n=>`<option>${n}</option>`).join('');$('pre').innerHTML='<option value="">Selecione o prefixo</option>';
 const grupo=(tit,lista,B,pf)=>{const g=document.createElement('optgroup');g.label=tit;lista.forEach(p=>{const o=document.createElement('option');o.value=pf+p;o.textContent=p+'  ·  '+PF[B][p].pl;g.appendChild(o)});$('pre').appendChild(g)};
-grupo(BN[b],PREF[b],b,'');if(b==='AR')grupo('SITRAFO',PREF.SIT,'SIT','S:');
+grupo(BN[b],PREF[b],b,'');
 let X={};try{X=JSON.parse(localStorage.getItem('eqx_'+b))||{}}catch(e){}const ks=Object.keys(X);if(ks.length){ks.forEach(p=>{PF[b][p]={pl:X[p].pl,tel:X[p].tel,i:X[p].i,f:X[p].f};if(X[p].t)TN[p]=X[p].t});grupo('Adicionadas por você',ks,b,'')}
 const oo=document.createElement('option');oo.value='__outra';oo.textContent='➕ Outra equipe (não está na lista)';$('pre').appendChild(oo);
 $('plt').textContent='Planejamento do dia ('+BN[b]+')'}
 const dflt=new Date();$('data').value=new Date(dflt-dflt.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const plano=()=>{const d=$('data').value,b=$('base').value;return(PL[d+'|'+b]||[]).concat(b==='AR'?(PL[d+'|SIT']||[]).map(t=>Object.assign({s:1},t)):[])};
 const eqB=()=>eq.filter(e=>(e.base||'AR')===$('base').value);
-const eqBD=()=>eqB().filter(e=>e.data===$('data').value);
 const turnoDe=p=>(p.match(/-([ABC])$/)||[])[1]||TN[p]||'';
 const kc=x=>(x.s?'S:':'')+x.p,raw=k=>k.replace(/^S:/,''),lbl=k=>k.startsWith('S:')?k.slice(2)+' (SITRAFO)':k;
 const dados=p=>{const t=plano().find(x=>kc(x)===p);return t||(p.startsWith('S:')?PF.SIT[raw(p)]:PF[$('base').value][p])||null};
@@ -533,9 +541,10 @@ i.innerHTML=`<b>${lbl(p)}</b> · Placa: <b>${v.pl}</b> · Turno: <b>${turnoDe(ra
 function aplica(p){const v=dados(p);if(!v)return;$('pre').value=p;$('turno').value=turnoDe(raw(p));$('placa').value=v.pl;$('tel').value=v.tel;$('ini').value=v.i;$('fim').value=v.f;mostraInfo(p)}
 let EX={};
 const exKey=()=>'extras_'+$('base').value;
-const todos=()=>Object.assign({},EF,EX);
+const lerX=b=>{try{return JSON.parse(localStorage.getItem('extras_'+b))||{}}catch(e){return {}}};
+const todos=()=>Object.assign({},COL.AR,COL.CF,lerX('AR'),lerX('CF'),EF,EX);
 /* VENCIMENTO DO BR (planilha BR_S_EMERGENCIA_LAGOS) */
-const VAL={"35937":"2027-03-10","36308":"2027-02-20","35220":"2027-01-30","37109":"2026-12-24","36322":"2026-01-07","29375":"2027-02-02","32049":"2027-01-25","35654":"2027-02-28","36163":"2027-02-28","37091":"2027-03-14","30949":"2027-01-30","34312":"2027-01-09","36348":"2026-02-02","26600":"2026-03-05","35803":"2027-02-02","32058":"2027-01-05","30961":"2027-03-05","31556":"2027-03-14","28126":"2027-01-26","35592":"2027-01-30","37076":"EXPIRADO","32432":"2027-01-30","35621":"2027-02-26","35935":"2027-03-16","34654":"2027-01-25","34298":"2027-02-03","26609":"EXPIRADO","35727":"2027-01-29","35652":"2027-01-24","34557":"2026-12-24","34451":"2027-03-01","32555":"2027-01-03","34770":"2027-02-26","36218":"2027-01-30","33850":"2027-03-03","29488":"2027-02-25","34655":"2027-01-05","29600":"2027-01-20","32560":"2027-01-03","31606":"2027-02-05","35676":"EXPIRADO","36152":"2027-01-24","34606":"2027-01-15","35182":"2027-02-03","34448":"2027-01-24","37116":"2027-02-02","39857":"2027-02-02","36319":"2027-02-03","34779":"2026-12-24","37079":"2027-03-14","40195":"EXPIRADO"};
+const VAL={"35937":"2027-03-10","36308":"2027-02-20","35220":"2027-01-30","37109":"2026-12-24","36322":"2026-01-07","29375":"2027-02-02","32049":"2027-01-25","35654":"2027-02-28","36163":"2027-02-28","37091":"2027-03-14","30949":"2027-01-30","34312":"2027-01-09","36348":"2026-02-02","26600":"2026-03-05","35803":"2027-02-02","32058":"2027-01-05","30961":"2027-03-05","31556":"2027-03-14","28126":"2027-01-26","35592":"2027-01-30","37076":"EXPIRADO","32432":"2027-01-30","35621":"2027-02-26","35935":"2027-03-16","34654":"2027-01-25","34298":"2027-02-03","26609":"EXPIRADO","35727":"2027-01-29","35652":"2027-01-24","34557":"2026-12-24","34451":"2027-03-01","32555":"2027-01-03","34770":"2027-02-26","36218":"2027-01-30","33850":"2027-03-03","29488":"2027-02-25","34655":"2027-01-05","29600":"2027-01-20","32560":"2027-01-03","31606":"2027-02-05","35676":"EXPIRADO","36152":"2027-01-24","34606":"2027-01-15","35182":"2027-02-03","34448":"2027-01-24","37116":"2027-02-02","39857":"2027-02-02","36319":"2027-02-03","34779":"2026-12-24","37079":"2026-03-14","40195":"EXPIRADO"};
 function avisoBR(r,m){const a=r.querySelector('.venc');if(!m||m==='__outro'&&!r.querySelector('.xm').value.trim()){a.style.display='none';return}
 if(m==='__outro')m=r.querySelector('.xm').value.trim();
 const v=VAL[m];let t,c='#fff8e1',b='#ffc000';
@@ -547,7 +556,7 @@ else if(n===0){t='⚠️ BR vence HOJE ('+dm+').';c='#ffebee';b='#c62828'}
 else{t=(n<=30?'⚠️ ':'✅ ')+(n===1?'Falta 1 dia':'Faltam '+n+' dias')+' para o BR vencer. Data: '+dm+'.';if(n>30){c='#e8f5e9';b='#2e7d32'}}}
 a.textContent=t;a.style.cssText='grid-column:1/-1;display:block;padding:6px 8px;border-radius:5px;font-size:13px;font-weight:bold;background:'+c+';border:1px solid '+b}
 function linha(){const r=document.createElement('div');r.className='c';
-const ops=Object.entries(todos()).sort((x,y)=>x[1][0].localeCompare(y[1][0])).map(([m,[n]])=>`<option value="${m}">${n} · ${m}</option>`).join('');
+const ops=Object.entries($('base').value!=='GR'?Object.assign({},COL[$('base').value],EX):todos()).sort((x,y)=>x[1][0].localeCompare(y[1][0])).map(([m,[n]])=>`<option value="${m}">${n} · ${m}</option>`).join('');
 r.innerHTML='<select class="m"><option value="">Selecione o colaborador</option>'+ops+'<option value="__outro">➕ Outro (não está na lista)</option></select><label><input type="checkbox" class="h">Chefe</label><div class="x"><input class="xm" placeholder="Matrícula"><input class="xn" placeholder="Nome completo"></div><div class="venc" style="display:none"></div>';
 const sl=r.querySelector('select'),x=r.querySelector('.x');
 sl.onchange=()=>{x.style.display=sl.value==='__outro'?'grid':'none';avisoBR(r,sl.value)};r.querySelector('.xm').oninput=()=>avisoBR(r,sl.value);
@@ -563,7 +572,23 @@ $('data').onchange=()=>{lista();if($('pre').value)aplica($('pre').value)};
 $('pre').onchange=()=>{const p=$('pre').value;$('preNovo').style.display=p==='__outra'?'block':'none';if(p==='__outra'){['turno','placa','tel','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');$('preNovo').focus();return}if(!p){['turno','placa','tel','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');return}
 aplica(p);};
 $('preNovo').oninput=()=>{const m=$('preNovo').value.toUpperCase().match(/-([ABC])$/);if(m)$('turno').value=m[1]};
-function reset(){$('pre').value='';$('preNovo').value='';$('preNovo').style.display='none';['turno','placa','tel','sup','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');$('situacao').value='Apresentada';$('obs').value='';$('cols').innerHTML='';linha();linha()}
+let ED=null;
+function editar(e){
+  reset();ED=e;
+  const sit=e.pre.endsWith(' (SITRAFO)'),k=sit?'S:'+e.pre.slice(0,-10):e.pre;
+  if([...$('pre').options].some(o=>o.value===k))$('pre').value=k;else{$('pre').value='__outra';$('preNovo').value=e.pre;$('preNovo').style.display=''}
+  ['turno','placa','tel','sup','ini','fim'].forEach(c=>$(c).value=e[c]||'');
+  $('situacao').value=e.situacao||'Apresentada';$('obs').value=e.obs||'';
+  $('cols').innerHTML='';
+  (e.cols||[]).forEach(c=>{linha();const r=$('cols').lastElementChild,s=r.querySelector('select');
+    if(c[0]&&[...s.options].some(o=>o.value===c[0]))s.value=c[0];else{s.value='__outro';r.querySelector('.xm').value=c[0];r.querySelector('.xn').value=c[1]}
+    s.onchange();r.querySelector('.h').checked=!!c[3]});
+  if(!(e.cols||[]).length){linha();linha()}
+  $('add').textContent='Salvar alterações';
+  $('pre').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function botao(li,texto,acao){const b=document.createElement('button');b.type='button';b.textContent=texto;b.style.marginLeft='6px';b.onclick=acao;li.appendChild(b)}
+function reset(){ED=null;$('add').textContent='Adicionar equipe';$('pre').value='';$('preNovo').value='';$('preNovo').style.display='none';['turno','placa','tel','sup','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');$('situacao').value='Apresentada';$('obs').value='';$('cols').innerHTML='';linha();linha()}
 function mostra(){
   try{localStorage.setItem('eq',JSON.stringify(eq))}catch(e){}
   mini();
@@ -575,9 +600,9 @@ function mostra(){
     const nomes=(e.cols||[]).map(c=>c[1]).filter(Boolean).join(', ');
     li.textContent=`${e.pre} · ${e.placa} · ${e.situacao||'Apresentada'} · ${nomes}`;
     if(e.obs)li.textContent+=' · Obs.: '+e.obs;
-    const x=document.createElement('button');x.textContent='Remover';
-    x.onclick=()=>{eq.splice(eq.indexOf(e),1);mostra();lista()};
-    li.appendChild(x);l.appendChild(li);
+    botao(li,'Editar',()=>editar(e));
+    botao(li,'Remover',()=>{if(ED===e)reset();eq.splice(eq.indexOf(e),1);mostra();lista()});
+    l.appendChild(li);
   });
 }
 $('mais').onclick=()=>linha();
@@ -588,23 +613,13 @@ else if(v)cols.push([v,todos()[v][0],'',h])});
 const situacao=$('situacao').value;
 if(!pf||!$('placa').value.trim()||!$('tel').value.trim()||!$('sup').value||(situacao==='Apresentada'&&!cols.length)){alert(situacao==='Apresentada'?'Para equipe apresentada, informe prefixo, supervisor e ao menos um colaborador.':'Preencha prefixo, placa, telefone e supervisor.');return}
 const e={pre:lbl(pf),cols,situacao,obs:$('obs').value.trim(),data:$('data').value,base:$('base').value};['turno','placa','tel','sup','ini','fim'].forEach(k=>e[k]=$(k).value.trim());if(novo&&!PF[e.base][pf]){PF[e.base][pf]={pl:e.placa,tel:e.tel,i:e.ini,f:e.fim};if(e.turno)TN[pf]=e.turno;try{const k='eqx_'+e.base,o=JSON.parse(localStorage.getItem(k))||{};o[pf]={pl:e.placa,tel:e.tel,i:e.ini,f:e.fim,t:e.turno};localStorage.setItem(k,JSON.stringify(o))}catch(x){}}
-eq.push(e);enviar(e);mostra();carregaPref();reset();lista()};
-$('resumo').onclick=resumoPDF; $('limpar').onclick=()=>{if(confirm('Apagar TODAS as equipes de '+BN[$('base').value]+' (de todas as datas)?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista()}};
+const pos=ED?eq.indexOf(ED):-1;
+if(pos<0)eq.push(e);else{delete CO[ED.data+'|'+ED.pre];delete CO[e.data+'|'+e.pre];try{localStorage.setItem('colabs',JSON.stringify(CO))}catch(x){}eq[pos]=e}
+enviar(e);mostra();carregaPref();reset();lista();if(pos>=0){abreCO();listaCO()}};
+$('resumo').onclick=resumoPDF; $('limpar').onclick=()=>{if(confirm('Apagar todas as equipes da lista de '+BN[$('base').value]+'?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista()}};
 function aba(b){$('base').value=b;['AR','CF','GR'].forEach(x=>$('t'+x).className=x===b?'on':'');carregaPref();reset();mostra();lista();mini()}
 $('tAR').onclick=()=>aba('AR');$('tCF').onclick=()=>aba('CF');$('tGR').onclick=()=>aba('GR');
 
-function textoApres(){const dt=$('data').value.split('-').reverse().join('/'),L=['*APRESENTAÇÃO DE EQUIPES - '+BN[$('base').value].toUpperCase()+' - '+dt+'*'];
-const ap=eqBD().filter(e=>(e.situacao||'Apresentada')==='Apresentada'),na=eqBD().filter(e=>e.situacao==='Não apresentada');
-ap.forEach(e=>{L.push('','*'+e.pre+'* · Turno '+(e.turno||'-')+' · '+e.placa+' · '+e.tel+' · Sup.: '+(e.sup||'-')+' · '+e.ini+'–'+e.fim);(e.cols||[]).forEach(c=>L.push('- '+(c[0]?c[0]+' ':'')+c[1]+(c[3]?' (CHEFE)':'')))});
-if(na.length){L.push('','*NÃO APRESENTADAS*');na.forEach(e=>L.push('- '+e.pre+' · '+e.placa+' · '+(e.obs||'Não informado')))}
-return L.join('\n')}
-function semPDF(r){const tx=textoApres(),b=document.createElement('div'),st='display:block;box-sizing:border-box;width:100%;padding:12px;border-radius:5px;font-weight:bold;text-align:center;margin-top:8px;font-size:15px;border:1px solid #000;background:#fff;color:#000;text-decoration:none';
-b.innerHTML='<div style="margin-top:10px;padding:8px;background:#fff8e1;border:1px solid #ffc000;border-radius:5px;font-size:13px">Se o PDF não baixar (o leitor do WhatsApp bloqueia downloads), abra este arquivo no <b>Chrome</b> ou envie a apresentação em texto:</div>';
-const w=document.createElement('a');w.href='https://wa.me/?text='+encodeURIComponent(tx);w.target='_blank';w.rel='noopener';w.textContent='💬 Enviar texto pelo WhatsApp';w.style.cssText=st;
-const c=document.createElement('button');c.type='button';c.textContent='📋 Copiar texto';c.style.cssText=st;
-const t=document.createElement('textarea');t.value=tx;t.readOnly=true;t.rows=8;t.style.cssText='width:100%;box-sizing:border-box;margin-top:8px;font-size:13px';
-c.onclick=()=>{const ok=()=>{c.textContent='✅ Copiado'};try{navigator.clipboard.writeText(tx).then(ok,()=>{t.select();document.execCommand('copy');ok()})}catch(e){t.select();try{document.execCommand('copy');ok()}catch(x){}}};
-b.appendChild(w);b.appendChild(c);b.appendChild(t);r.appendChild(b)}
 function entrega(doc,nome){
  const r=$('pdfres');r.innerHTML='';
  try{
@@ -618,12 +633,11 @@ function entrega(doc,nome){
   else{try{doc.save(nome)}catch(e){}}
   a.scrollIntoView&&a.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(e){alert('Não foi possível gerar o PDF: '+(e&&e.message||e))}
-  semPDF(r);
 }
-$('pdf').onclick=()=>{if(!eqBD().length){alert('Adicione ao menos uma equipe nesta data.');return}
+$('pdf').onclick=()=>{if(!eqB().length){alert('Adicione ao menos uma equipe.');return}
 const doc=new jspdf.jsPDF({orientation:'landscape'}),dt=$('data').value.split('-').reverse().join('/'),base=$('base').selectedOptions[0].text.toUpperCase();
-const apresentadas=eqBD().filter(e=>(e.situacao||'Apresentada')==='Apresentada');
-const naoApresentadas=eqBD().filter(e=>e.situacao==='Não apresentada');
+const apresentadas=eqB().filter(e=>(e.situacao||'Apresentada')==='Apresentada');
+const naoApresentadas=eqB().filter(e=>e.situacao==='Não apresentada');
 const h=(content,extra)=>({content,...extra});
 if(apresentadas.length){
 const body=[];[...apresentadas].sort((a,b)=>(a.turno||'').localeCompare(b.turno||'')).forEach((e,i,a)=>{
@@ -647,6 +661,211 @@ headStyles:{fillColor:0,textColor:255,lineColor:255},columnStyles:{7:{halign:'le
 }
 entrega(doc,'Apresentacao_de_Equipes_'+base.replace(/ /g,'_')+'_'+dt.replace(/\//g,'-')+'.pdf')};
 
+
+/* PRODUTIVIDADE (Araruama e Cabo Frio) */
+let PR=[];
+const chave=()=>'prod_'+$('pbase').value+'_'+$('pdata').value;
+const salva=()=>{try{localStorage.setItem(chave(),JSON.stringify(PR))}catch(e){}};
+function carregaProd(){
+  const b=$('pbase').value,d=$('pdata').value;let s=null;try{s=JSON.parse(localStorage.getItem(chave()))}catch(e){}
+  PR=s||[];
+  const add=(p,t)=>{if(p&&!PR.some(x=>x.p===p&&x.t===t))PR.push({p,t,o:'',e:'',n:'',obs:''})};
+  const feitas=eq.filter(x=>x.data===d&&bases().includes(x.base||'AR')&&x.situacao!=='Não apresentada');
+  if(feitas.length)feitas.forEach(x=>add(x.pre,x.turno||''));
+  else if(!s)bases().flatMap(k=>PL[d+'|'+k]||[]).forEach(x=>add(x.p,turnoDe(x.p)||''));
+  const inc=IN.filter(i=>bases().includes(i.b)&&i.d===d);
+  inc.forEach(i=>{if(!PR.some(x=>x.p===i.p))add(i.p,turnoDe(i.p))});
+  conta();
+  feitas.forEach(f=>{const x=PR.find(y=>y.p===f.pre);if(x&&!x.obs&&f.obs)x.obs=f.obs});
+  try{$('pobs').value=localStorage.getItem('obsg_'+chave())||''}catch(e){$('pobs').value=''}
+  salva();
+  const sel=$('cpre').value;$('cpre').innerHTML=grupos(bases());$('cpre').value=sel;abreCO();listaCO();
+  desenhaProd();
+}
+let OK={};try{OK=JSON.parse(localStorage.getItem('concluidas'))||{}}catch(e){}
+const salvaOK=()=>{try{localStorage.setItem('concluidas',JSON.stringify(OK))}catch(e){}};
+const incDe=p=>IN.filter(i=>i.p===p&&i.d===$('pdata').value);
+const pronta=x=>!!(OK[$('pdata').value+'|'+x.p]&&incDe(x.p).length);
+const reabre=(d,p)=>{if(OK[d+'|'+p]){delete OK[d+'|'+p];salvaOK()}};
+function conta(){PR.forEach(x=>{const m=incDe(x.p);x.bt=m.filter(i=>i.ten==='BT').length;x.mt=m.filter(i=>i.ten==='MT').length;
+  if(x.man)return;
+  if(m.length){x.auto=1;x.o=m.length;x.e=m.filter(i=>i.prod==='Produtiva').length;x.n=m.length-x.e}
+  else if(x.auto){x.auto=0;x.o=x.e=x.n=''}})}
+function desenhaProd(){
+  const l=$('plin');l.innerHTML='';$('pres').innerHTML='';
+  PR.forEach((x,i)=>{
+    if(!pronta(x))return;
+    const r=document.createElement('div');r.className='pr';
+    r.innerHTML='<b></b><label>Recebidas<input type="number" min="0" data-k="o"></label><label>Executadas<input type="number" min="0" data-k="e"></label><label>Não executadas<input type="number" min="0" data-k="n"></label><input class="o" data-k="obs" placeholder="Observação">';
+    r.querySelector('b').textContent=x.p+(x.t?' · Turno '+x.t:'');
+    const txt=(t)=>{const d=document.createElement('div');d.style.gridColumn='1/-1';d.textContent=t;r.querySelector('b').after(d);return d};
+    const inc=incDe(x.p),cs=colabsDe($('pdata').value,x.p);
+    inc.slice().reverse().forEach(n=>txt((n.num?'INC '+n.num:'Incidência sem número')+' · '+n.prod+' · '+n.ten));
+    if(!inc.length)txt('Nenhuma incidência lançada.');
+    txt('Colaboradores: '+(cs.map(c=>c.n+(c.h?' (CHEFE)':'')).join(', ')||'nenhum'));
+    botao(r,'Editar equipe',()=>{$('cpre').value=x.p;abreCO();$('cpre').scrollIntoView({behavior:'smooth',block:'center'})});
+    r.querySelectorAll('input').forEach(c=>{c.value=x[c.dataset.k];c.oninput=()=>{PR[i][c.dataset.k]=c.value;if(c.dataset.k!=='obs')PR[i].man=1;salva();$('pres').innerHTML=''}});
+    l.appendChild(r);
+  });
+  const tem=PR.some(pronta);['presumo','ppng'].forEach(id=>$(id).style.display=tem?'':'none');$('pobs').parentElement.style.display=tem?'':'none';
+}
+$('tPR').onclick=()=>{
+  const b=$('base').value;document.querySelector('main').classList.add('prodv');
+  ['AR','CF','GR','PR'].forEach(x=>$('t'+x).className=x==='PR'?'on':'');
+  $('pbase').value='ALL';$('pdata').value=$('data').value;carregaProd();
+};
+['AR','CF','GR'].forEach(x=>$('t'+x).addEventListener('click',()=>{document.querySelector('main').classList.remove('prodv');$('tPR').className=''}));
+$('pobs').oninput=()=>{try{localStorage.setItem('obsg_'+chave(),$('pobs').value)}catch(e){}$('pres').innerHTML=''};
+$('pbase').onchange=$('pdata').onchange=carregaProd;
+$('pmais').onclick=()=>{const p=(prompt('Prefixo da equipe:')||'').trim().toUpperCase();if(!p)return;const j=PR.find(x=>x.p===p);if(j)j.manual=1;else PR.push({p,t:'',o:'',e:'',n:'',obs:'',manual:1});salva();desenhaProd()};
+$('ppng').onclick=()=>{
+  const V=PR.filter(pronta);
+  if(!V.length){alert('Conclua a produtividade de ao menos um prefixo.');return}
+  const W=[420,90,130,130,150,70,70,340],T=W.reduce((a,b)=>a+b),c=document.createElement('canvas'),g=c.getContext('2d');
+  const quebra=(t,w)=>{g.font='18px Arial';const o=[''];for(const ch of String(t)){if(ch==='\n'){o.push('');continue}if(g.measureText(o[o.length-1]+ch).width>w-14)o.push('');o[o.length-1]+=ch}return o};
+  const soma=k=>V.reduce((a,x)=>a+(+x[k]||0),0);
+  const linhas=V.map(x=>[[x.p,...colabsDe($('pdata').value,x.p).map(c=>c.n+(c.h?' (CHEFE)':''))].join('\n'),x.t,x.o||'0',x.e||'0',x.n||'0',x.bt||'0',x.mt||'0',x.obs]);
+  linhas.push(['TOTAL','',soma('o'),soma('e'),soma('n'),soma('bt'),soma('mt'),'']);
+  const q=linhas.map(l=>l.map((v,k)=>quebra(v,W[k]))),alt=q.map(l=>Math.max(...l.map(a=>a.length))*24+16);
+  const og=$('pobs').value.trim();const gl=og?quebra(og,T):[];
+  const WI=[260,520,330,210];
+  const incs=IN.filter(i=>bases().includes(i.b)&&i.d===$('pdata').value).sort((a,b)=>a.p.localeCompare(b.p));
+  const qi=incs.map(i=>[i.p,i.num||'-',i.prod,i.ten].map((v,k)=>quebra(v,WI[k]))),ai=qi.map(l=>Math.max(...l.map(a=>a.length))*24+16);
+  c.width=T+40;c.height=150+alt.reduce((a,b)=>a+b)+(incs.length?110+ai.reduce((a,b)=>a+b):0)+(gl.length?gl.length*24+60:0);
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle='#000';g.textAlign='center';g.textBaseline='middle';g.font='bold 28px Arial';
+  g.fillText('PRODUTIVIDADE - '+BN[$('pbase').value].toUpperCase()+' - '+$('pdata').value.split('-').reverse().join('/'),c.width/2,45);
+  let y=80;
+  const faz=(cels,h,fundo,cor,neg,L=W)=>{let x=20;cels.forEach((ls,k)=>{g.fillStyle=fundo;g.fillRect(x,y,L[k],h);g.strokeStyle='#000';g.strokeRect(x,y,L[k],h);g.fillStyle=cor;g.font=(neg?'bold ':'')+'18px Arial';ls.forEach((t,j)=>g.fillText(t,x+L[k]/2,y+h/2+(j-(ls.length-1)/2)*24));x+=L[k]});y+=h};
+  faz(['VIATURA','TURNO','RECEBIDAS','EXECUTADAS','NÃO EXEC.','BT','MT','OBSERVAÇÃO'].map(t=>[t]),44,'#000','#fff',true);
+  q.forEach((l,i)=>{const tot=i===q.length-1;faz(l,alt[i],tot?'#ffc000':'#fff','#000',tot)});
+  if(incs.length){
+    y+=20;g.fillStyle='#000';g.textAlign='left';g.font='bold 20px Arial';g.fillText('INCIDÊNCIAS',20,y+14);g.textAlign='center';y+=36;
+    faz(['VIATURA','Nº INCIDÊNCIA','SITUAÇÃO','BT / MT'].map(t=>[t]),44,'#000','#fff',true,WI);
+    qi.forEach((l,i)=>faz(l,ai[i],'#fff','#000',false,WI));
+  }
+  if(gl.length){g.fillStyle='#000';g.textAlign='left';g.font='bold 20px Arial';g.fillText('OBSERVAÇÕES GERAIS:',20,y+28);g.font='18px Arial';gl.forEach((t,j)=>g.fillText(t,20,y+56+j*24))}
+  const nome='Produtividade_'+BN[$('pbase').value].replace(/ /g,'_')+'_'+$('pdata').value+'.png';
+  c.toBlob(blob=>{
+    const r=$('pres');r.innerHTML='';
+    const url=URL.createObjectURL(blob),img=new Image();img.src=url;img.style.cssText='width:100%;border:1px solid #ccc';
+    const a=document.createElement('a');a.href=url;a.download=nome;a.textContent='Baixar PNG';a.style.cssText='display:block;padding:14px;background:#ffc000;text-align:center;font-weight:bold;color:#000';
+    r.append(a,img);
+    const f=new File([blob],nome,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){const b=document.createElement('button');b.type='button';b.textContent='Compartilhar PNG';b.onclick=()=>navigator.share({files:[f]}).catch(()=>{});r.insertBefore(b,img)}
+  },'image/png');
+};
+
+/* EQUIPES DE ARARUAMA E CABO FRIO */
+PREF.AR=['252','253','254','259'].flatMap(n=>['AR'+n+'SOP-B','AR'+n+'SOP-C']);
+PREF.CF=['267','269','270','271'].flatMap(n=>['CF'+n+'SOP-B','CF'+n+'SOP-C']);
+Object.keys(PL).forEach(k=>{const b=k.split('|')[1];if(b==='SIT')delete PL[k];else if(b==='AR'||b==='CF')PL[k]=PL[k].filter(x=>PREF[b].includes(x.p))});
+$('cad').onclick=()=>{
+  const m=(prompt('Matrícula do colaborador:')||'').trim();if(!m)return;
+  if(todos()[m]){alert('Essa matrícula já está cadastrada: '+todos()[m][0]);return}
+  const n=(prompt('Nome completo:')||'').trim().toUpperCase();if(!n)return;
+  EX[m]=[n];try{localStorage.setItem(exKey(),JSON.stringify(EX))}catch(e){}
+  $('cols').querySelectorAll('select.m').forEach(sl=>{const o=new Option(n+' · '+m,m);sl.insertBefore(o,sl.querySelector('[value="__outro"]'))});
+  alert('Colaborador cadastrado.');
+};
+/* INCIDENCIAS */
+let IN=[];try{IN=JSON.parse(localStorage.getItem('incidencias'))||[]}catch(e){}
+const salvaIN=()=>{try{localStorage.setItem('incidencias',JSON.stringify(IN))}catch(e){}};
+const bases=()=>$('pbase').value==='ALL'?['AR','CF']:[$('pbase').value];
+const grupos=bs=>'<option value="">Selecione a equipe</option>'+bs.map(b=>'<optgroup label="'+(b==='AR'?'Araruama':'Cabo Frio')+'">'+PREF[b].map(p=>'<option>'+p+'</option>').join('')+'</optgroup>').join('')+'<option value="__nova">➕ Outra equipe (não está na lista)</option>';
+function linhaIN(i){
+  const r=document.createElement('div');r.className='g ir';
+  r.innerHTML='<label>Nº da incidência (opcional)<input class="num"></label><label>Foi produtiva?<select class="prod"><option value="">Selecione</option><option>Produtiva</option><option>Improdutiva</option></select></label><label>Tensão<select class="ten"><option value="">Selecione</option><option>BT</option><option>MT</option></select></label>';
+  if(i)['num','prod','ten'].forEach(k=>r.querySelector('.'+k).value=i[k]);
+  botao(r,'Remover incidência',()=>{r.remove();gravaIN()});
+  $('irows').appendChild(r);
+}
+function abreIN(){$('irows').innerHTML='';const p=$('cpre').value;if(!p)return;const m=incDe(p);m.forEach(linhaIN);if(!m.length)linhaIN()}
+const lidas=()=>[...$('irows').children].map(r=>({num:r.querySelector('.num').value.trim(),prod:r.querySelector('.prod').value,ten:r.querySelector('.ten').value}));
+function gravaIN(){
+  const p=$('cpre').value,d=$('pdata').value;if(!p||!d)return;
+  IN=IN.filter(i=>!(i.p===p&&i.d===d)).concat(lidas().filter(i=>i.prod&&i.ten).map(i=>Object.assign({b:p.slice(0,2),d,p},i)));
+  salvaIN();reabre(d,p);if(incDe(p).length&&!PR.some(x=>x.p===p))PR.push({p,t:turnoDe(p),o:'',e:'',n:'',obs:''});PR.forEach(x=>{if(x.p===p)x.man=0});conta();salva();desenhaProd();
+}
+$('irows').onchange=gravaIN;
+$('iadd').onclick=()=>{if(!$('cpre').value){alert('Escolha a equipe.');return}linhaIN()};
+$('iok').onclick=()=>{
+  const p=$('cpre').value,d=$('pdata').value;
+  if(!p||!d){alert('Escolha a data e a equipe.');return}
+  if(![...$('clin').querySelectorAll('select')].some(s=>s.value)){alert('Informe ao menos um colaborador.');return}
+  if(!lidas().some(i=>i.prod&&i.ten)){alert('Adicione ao menos uma incidência completa.');return}
+  if(lidas().some(i=>(i.num||i.prod||i.ten)&&!(i.prod&&i.ten))){alert('Há incidência incompleta: informe se foi produtiva e a tensão.');return}
+  $('clin').onchange();
+  if(!PR.some(x=>x.p===p))PR.push({p,t:turnoDe(p),o:'',e:'',n:'',obs:''});
+  gravaIN();OK[d+'|'+p]=1;salvaOK();desenhaProd();
+  $('cpre').value='';abreCO();$('presumo').scrollIntoView({behavior:'smooth'});
+};
+
+/* ABA COLABORADORES (AR + CF) */
+let CO={};try{CO=JSON.parse(localStorage.getItem('colabs'))||{}}catch(e){}
+BN.ALL='Araruama e Cabo Frio';
+const colabsDia=(d,pre)=>CO[d+'|'+pre]||((eq.find(x=>x.data===d&&x.pre===pre&&x.situacao!=='Não apresentada')||{}).cols||[]).map(c=>({m:c[0],n:c[1],h:!!c[3]}));
+const baseCO=()=>$('cpre').value.slice(0,2)||($('pbase').value==='ALL'?'':$('pbase').value);
+const doBase=b=>b?Object.assign({},COL[b],lerX(b)):todos();
+/* sem lancamento na data: usa a ultima dupla salva da equipe */
+const colabsDe=(d,pre)=>{const h=colabsDia(d,pre);if(h.length||CO[d+'|'+pre])return h;
+  const k=Object.keys(CO).filter(k=>k.endsWith('|'+pre)&&k.split('|')[0]<d&&CO[k].length).sort().pop();return k?CO[k]:[]};
+function linhaCO(v){
+  const r=document.createElement('div');r.className='cl';
+  const ops=Object.entries(doBase(baseCO())).sort((x,y)=>x[1][0].localeCompare(y[1][0])).map(([m,[n]])=>'<option value="'+m+'">'+n+' · '+m+'</option>').join('');
+  r.innerHTML='<select><option value="">Selecione o colaborador</option>'+ops+'<option value="__novo">➕ Outro colaborador (não está na lista)</option></select><label><input type="checkbox" style="width:auto"> Chefe</label><div class="venc" style="display:none"></div>';
+  const sv=r.querySelector('select'),av=()=>avisoBR(r,sv.value==='__novo'?'':sv.value);sv.addEventListener('change',av);
+  if(v){r.querySelector('select').value=v.m;r.querySelector('input').checked=v.h;av()}
+  $('clin').appendChild(r);
+}
+function abreCO(){
+  $('clin').innerHTML='';const v=$('cpre').value?colabsDe($('pdata').value,$('cpre').value):[];
+  v.forEach(linhaCO);for(let i=v.length;i<2;i++)linhaCO();
+  abreIN();
+}
+function listaCO(){
+  const l=$('clista');l.innerHTML='';const d=$('pdata').value;
+  bases().flatMap(b=>PREF[b]).forEach(pre=>{const c=colabsDia(d,pre);if(!c.length)return;const li=document.createElement('li');li.textContent=pre+': '+c.map(x=>x.n+(x.h?' (CHEFE)':'')).join(', ');
+    botao(li,'Editar',()=>{$('cpre').value=pre;abreCO();$('cpre').scrollIntoView({behavior:'smooth',block:'center'})});
+    botao(li,'Remover',()=>{if(!confirm('Remover os colaboradores de '+pre+' nesta data?'))return;CO[d+'|'+pre]=[];delete OK[d+'|'+pre];salvaOK();desenhaProd();try{localStorage.setItem('colabs',JSON.stringify(CO))}catch(e){}if($('cpre').value===pre)abreCO();listaCO();$('pres').innerHTML=''});
+    l.appendChild(li)});
+}
+$('cmais').onclick=()=>linhaCO();
+$('clin').onchange=()=>{
+  const pre=$('cpre').value,d=$('pdata').value;if(!pre||!d){alert('Escolha a data e a equipe.');return}
+  CO[d+'|'+pre]=[...$('clin').children].map(r=>{const m=r.querySelector('select').value;return m?{m,n:todos()[m][0],h:r.querySelector('input').checked}:null}).filter(Boolean);
+  try{localStorage.setItem('colabs',JSON.stringify(CO))}catch(e){}
+  reabre(d,pre);listaCO();desenhaProd();
+};
+$('cpre').onchange=abreCO;
+
+/* EQUIPE E COLABORADOR FORA DA LISTA */
+let NV=[];try{NV=JSON.parse(localStorage.getItem('novas'))||[]}catch(e){}
+function incluiEquipe(p){const b=p.slice(0,2);if(!PREF[b].includes(p))PREF[b].push(p);if(!PF[b][p])PF[b][p]={pl:'',tel:'',i:'',f:''}}
+NV.forEach(incluiEquipe);
+$('prod').addEventListener('change',ev=>{
+  const sl=ev.target;
+  if(sl.value==='__nova'){
+    sl.value='';
+    const p=(prompt('Prefixo da equipe (começando com AR ou CF):')||'').trim().toUpperCase();if(!p)return;
+    if(!/^(AR|CF)./.test(p)){alert('O prefixo precisa começar com AR ou CF.');return}
+    incluiEquipe(p);if(!NV.includes(p))NV.push(p);try{localStorage.setItem('novas',JSON.stringify(NV))}catch(e){}
+    if(!bases().includes(p.slice(0,2))){$('pbase').value='ALL';carregaProd()}
+    ['cpre'].forEach(id=>{const v=$(id).value;$(id).innerHTML=grupos(bases());$(id).value=id===sl.id?p:v});
+  }else if(sl.value==='__novo'){
+    sl.value='';
+    const m=(prompt('Matrícula do colaborador:')||'').trim();if(!m)return;
+    const k=baseCO()||$('base').value;
+    if(!doBase(k)[m]){
+      if(todos()[m]){alert('Essa matrícula é de outra base: '+todos()[m][0]);return}
+      const n=(prompt('Nome completo:')||'').trim().toUpperCase();if(!n)return;
+      const x=lerX(k);x[m]=[n];try{localStorage.setItem('extras_'+k,JSON.stringify(x))}catch(e){}
+      if(k===$('base').value)EX[m]=[n];
+      $('clin').querySelectorAll('select').forEach(y=>y.insertBefore(new Option(n+' · '+m,m),y.querySelector('[value="__novo"]')));
+    }
+    sl.value=m;
+  }
+},true);
 
 carregaPref();reset();mostra();lista();
 </script></body></html>
