@@ -34,7 +34,7 @@ li{margin:6px 0}li button{padding:3px 8px;margin:0 0 0 6px;font-size:13px}
 <label style="grid-column:1/-1">Observação / Motivo da não apresentação<textarea id="obs" rows="3" style="width:100%;box-sizing:border-box;padding:9px;margin-top:3px;font:15px Arial" placeholder="Informe o motivo ou outra observação sobre a equipe"></textarea></label>
 </div>
 <button id="mais">+ Colaborador</button><button type="button" id="cad">Cadastrar colaborador</button><button id="add">Adicionar equipe</button></section>
-<section><b>Equipes adicionadas</b><div id="mini"></div><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="resumo">Exportar resumo (PDF)</button><button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
+<section><b>Equipes adicionadas</b><div id="mini"></div><ol id="lista"></ol><button id="pdf">Gerar PDF</button><button id="limpar">Limpar lista</button><div id="pdfres"></div></section>
 <section id="prod"><b>Produtividade do dia</b>
 <div class="g"><label>Base<select id="pbase"><option value="ALL">Araruama e Cabo Frio</option><option value="AR">Araruama</option><option value="CF">Cabo Frio</option></select></label><label>Data<input type="date" id="pdata"></label></div>
 <div id="colab"><p><b>Equipe, colaboradores e incidências</b></p><label>Equipe<select id="cpre"></select></label>
@@ -476,35 +476,6 @@ function mini(){
     box.appendChild(l);
   });
 }
-function resumoPDF(){
-  const itens=eqDia();
-  if(!itens.length){alert('Adicione ao menos uma equipe para gerar o resumo.');return}
-  const base=BN[$('base').value].toUpperCase();
-  const dt=($('data').value||'').split('-').reverse().join('/');
-  const doc=new jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
-  const apres=itens.filter(e=>(e.situacao||'Apresentada')==='Apresentada');
-  const nao=itens.filter(e=>e.situacao==='Não apresentada');
-  const colab=itens.reduce((n,e)=>n+((e.cols||[]).length),0);
-  doc.setFontSize(14);doc.setFont(undefined,'bold');
-  doc.text('RESUMO - APRESENTACAO DE EQUIPES',14,16);
-  doc.setFontSize(10);doc.setFont(undefined,'normal');
-  doc.text((dt?'DATA: '+dt+'   ':'')+'BASE: '+base,14,23);
-  const linhas=[
-    ['Equipes registradas',String(itens.length)],
-    ['Apresentadas',String(apres.length)],
-    ['Nao apresentadas',String(nao.length)],
-    ['Colaboradores escalados',String(colab)]
-  ];
-  doc.autoTable({startY:28,head:[['RESUMO','TOTAL']],body:linhas,theme:'grid',styles:{fontSize:10},headStyles:{fillColor:[255,192,0],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{1:{halign:'center'}}});
-  let y=doc.lastAutoTable.finalY+8;
-  const corpo=itens.map((e,i)=>{
-    const nomes=(e.cols||[]).map(c=>c[1]+(c[3]?' (CHEFE)':'')).filter(Boolean).join(', ');
-    return [String(i+1),e.pre+(e.turno?' ('+e.turno+')':''),e.placa,e.sup||'-',e.situacao||'Apresentada',(nomes||'-')+(e.obs?' | Obs.: '+e.obs:'')];
-  });
-  doc.autoTable({startY:y,head:[['#','VIATURA','PLACA','SUPERVISOR','SITUACAO','COLABORADORES']],body:corpo,theme:'grid',styles:{fontSize:8,valign:'middle'},headStyles:{fillColor:[255,192,0],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{0:{cellWidth:8,halign:'center'},1:{cellWidth:30},2:{cellWidth:22},3:{cellWidth:32},4:{cellWidth:24},5:{cellWidth:'auto'}}});
-  const nome='Resumo_Equipes_'+base.replace(/ /g,'-')+'_'+dt.replace(/\//g,'-')+'.pdf';
-  doc.save(nome);
-}
 /* BANCO DE DADOS FIXO — extraído de "Planejamento Emergência Lagos - 2026.xlsx" (Araruama).
    Não depende da planilha original: tudo está dentro deste arquivo.
    COL  = colaboradores fixos por base (matrícula -> [nome])
@@ -532,6 +503,7 @@ $('plt').textContent='Planejamento do dia ('+BN[b]+')'}
 const dflt=new Date();$('data').value=new Date(dflt-dflt.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const plano=()=>{const d=$('data').value,b=$('base').value;return(PL[d+'|'+b]||[]).concat(b==='AR'?(PL[d+'|SIT']||[]).map(t=>Object.assign({s:1},t)):[])};
 const eqB=()=>eq.filter(e=>(e.base||'AR')===$('base').value);
+const eqSel=()=>eqB().filter(e=>e.data===$('data').value);
 const turnoDe=p=>(p.match(/-([ABC])$/)||[])[1]||TN[p]||'';
 const kc=x=>(x.s?'S:':'')+x.p,raw=k=>k.replace(/^S:/,''),lbl=k=>k.startsWith('S:')?k.slice(2)+' (SITRAFO)':k;
 const dados=p=>{const t=plano().find(x=>kc(x)===p);return t||(p.startsWith('S:')?PF.SIT[raw(p)]:PF[$('base').value][p])||null};
@@ -568,7 +540,7 @@ $('plinfo').textContent=p.length?`${p.length} viaturas no planejamento · ${p.fi
 p.forEach(t=>{const li=document.createElement('li');if(ja(t))li.className='ok';
 li.innerHTML=`<span><b>${lbl(kc(t))}</b> <span class="tg">${turnoDe(t.p)}</span> ${t.pl} · ${t.i}–${t.f} ${ja(t)?' ✓':''}</span>`;
 const b=document.createElement('button');b.type='button';b.textContent='Preencher';b.onclick=()=>{preenche(t);window.scrollTo({top:$('pre').offsetTop-20,behavior:'smooth'})};li.appendChild(b);l.appendChild(li)})}
-$('data').onchange=()=>{lista();if($('pre').value)aplica($('pre').value)};
+$('data').onchange=()=>{$('pdfres').innerHTML='';mostra();lista();if($('pre').value)aplica($('pre').value)};
 $('pre').onchange=()=>{const p=$('pre').value;$('preNovo').style.display=p==='__outra'?'block':'none';if(p==='__outra'){['turno','placa','tel','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');$('preNovo').focus();return}if(!p){['turno','placa','tel','ini','fim'].forEach(k=>$(k).value='');mostraInfo('');return}
 aplica(p);};
 $('preNovo').oninput=()=>{const m=$('preNovo').value.toUpperCase().match(/-([ABC])$/);if(m)$('turno').value=m[1]};
@@ -593,7 +565,7 @@ function mostra(){
   try{localStorage.setItem('eq',JSON.stringify(eq))}catch(e){}
   mini();
   const l=$('lista');l.innerHTML='';
-  const itens=eqDia();
+  const itens=eqSel();
   if(!itens.length){l.innerHTML='<li style="list-style:none;color:#555">Nenhuma equipe adicionada ainda.</li>';return}
   itens.forEach(e=>{
     const li=document.createElement('li');
@@ -616,8 +588,8 @@ const e={pre:lbl(pf),cols,situacao,obs:$('obs').value.trim(),data:$('data').valu
 const pos=ED?eq.indexOf(ED):-1;
 if(pos<0)eq.push(e);else{delete CO[ED.data+'|'+ED.pre];delete CO[e.data+'|'+e.pre];try{localStorage.setItem('colabs',JSON.stringify(CO))}catch(x){}eq[pos]=e}
 enviar(e);mostra();carregaPref();reset();lista();if(pos>=0){abreCO();listaCO()}};
-$('resumo').onclick=resumoPDF; $('limpar').onclick=()=>{if(confirm('Apagar todas as equipes da lista de '+BN[$('base').value]+'?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista()}};
-function aba(b){$('base').value=b;['AR','CF','GR'].forEach(x=>$('t'+x).className=x===b?'on':'');carregaPref();reset();mostra();lista();mini()}
+$('limpar').onclick=()=>{if(confirm('Apagar todas as equipes da lista de '+BN[$('base').value]+'?')){eq=eq.filter(e=>(e.base||'AR')!==$('base').value);mostra();lista()}};
+function aba(b){$('pdfres').innerHTML='';$('base').value=b;['AR','CF','GR'].forEach(x=>$('t'+x).className=x===b?'on':'');carregaPref();reset();mostra();lista();mini()}
 $('tAR').onclick=()=>aba('AR');$('tCF').onclick=()=>aba('CF');$('tGR').onclick=()=>aba('GR');
 
 function entrega(doc,nome){
@@ -634,10 +606,10 @@ function entrega(doc,nome){
   a.scrollIntoView&&a.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(e){alert('Não foi possível gerar o PDF: '+(e&&e.message||e))}
 }
-$('pdf').onclick=()=>{if(!eqB().length){alert('Adicione ao menos uma equipe.');return}
+$('pdf').onclick=()=>{if(!eqSel().length){alert('Nenhuma equipe adicionada nesta data e base.');return}
 const doc=new jspdf.jsPDF({orientation:'landscape'}),dt=$('data').value.split('-').reverse().join('/'),base=$('base').selectedOptions[0].text.toUpperCase();
-const apresentadas=eqB().filter(e=>(e.situacao||'Apresentada')==='Apresentada');
-const naoApresentadas=eqB().filter(e=>e.situacao==='Não apresentada');
+const apresentadas=eqSel().filter(e=>(e.situacao||'Apresentada')==='Apresentada');
+const naoApresentadas=eqSel().filter(e=>e.situacao==='Não apresentada');
 const h=(content,extra)=>({content,...extra});
 if(apresentadas.length){
 const body=[];[...apresentadas].sort((a,b)=>(a.turno||'').localeCompare(b.turno||'')).forEach((e,i,a)=>{
