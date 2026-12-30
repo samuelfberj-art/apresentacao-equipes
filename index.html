@@ -517,7 +517,23 @@ const lerX=b=>{try{return JSON.parse(localStorage.getItem('extras_'+b))||{}}catc
 const todos=()=>Object.assign({},COL.AR,COL.CF,lerX('AR'),lerX('CF'),EF,EX);
 /* VENCIMENTO DO BR (planilha BR_S_EMERGENCIA_LAGOS) */
 const VAL={"35937":"2027-03-10","36308":"2027-02-20","35220":"2027-01-30","37109":"2026-12-24","36322":"2026-01-07","29375":"2027-02-02","32049":"2027-01-25","35654":"2027-02-28","36163":"2027-02-28","37091":"2027-03-14","30949":"2027-01-30","34312":"2027-01-09","36348":"2026-02-02","26600":"2026-03-05","35803":"2027-02-02","32058":"2027-01-05","30961":"2027-03-05","31556":"2027-03-14","28126":"2027-01-26","35592":"2027-01-30","37076":"EXPIRADO","32432":"2027-01-30","35621":"2027-02-26","35935":"2027-03-16","34654":"2027-01-25","34298":"2027-02-03","26609":"EXPIRADO","35727":"2027-01-29","35652":"2027-01-24","34557":"2026-12-24","34451":"2027-03-01","32555":"2027-01-03","34770":"2027-02-26","36218":"2027-01-30","33850":"2027-03-03","29488":"2027-02-25","34655":"2027-01-05","29600":"2027-01-20","32560":"2027-01-03","31606":"2027-02-05","35676":"EXPIRADO","36152":"2027-01-24","34606":"2027-01-15","35182":"2027-02-03","34448":"2027-01-24","37116":"2027-02-02","39857":"2027-02-02","36319":"2027-02-03","34779":"2026-12-24","37079":"2026-03-14","40195":"EXPIRADO"};
-function avisoBR(r,m){const a=r.querySelector('.venc');if(!m||m==='__outro'&&!r.querySelector('.xm').value.trim()){a.style.display='none';return}
+/* VENCIMENTO DAS HAR (planilha VENC_HAR_ARARUAMA): matrícula -> [emergencial, comercial] */
+const HAR={"29375":["2027-10-10",""],"35654":["2027-09-12","2028-08-15"],"35937":["2027-11-17",""],"34312":["2028-12-07",""],"22739":["2027-10-10","2028-06-06"],"32058":["2028-08-09",""],"32049":["2028-08-09","2028-08-10"],"37091":["2028-03-09","2028-08-15"],"29434":["2027-10-11",""],"30949":["2028-03-09",""],"30961":["2028-04-24",""],"37109":["2028-03-10",""],"36308":["2027-12-11","2028-08-10"],"37076":["2028-03-10","2026-10-18"],"21445":["2028-10-12","2028-08-13"],"36322":["2027-12-11",""],"26600":["2027-10-10",""],"35540":["2027-10-13","2028-09-09"],"28126":["2027-10-10",""],"36348":["2027-12-10",""],"32432":["2028-12-07","2028-10-18"],"35592":["2027-10-13","2028-10-18"],"35220":["2027-08-03",""],"32553":["2028-12-08","2028-06-02"],"36163":["2027-11-17","2028-08-15"],"36135":["2027-11-18",""],"29123":["2028-10-13","2028-08-13"],"30933":["2028-03-09","2028-08-14"],"29593":["2027-10-10","2028-06-06"],"31556":["2028-07-09","2028-07-08"],"35621":["2027-09-14","2028-08-14"]};
+/* COR DA CARTEIRINHA: preencha com o código da cor, ex.: '#c62828'. Vazio = sem cor definida. */
+const COR_HAR={emergencial:'',comercial:''};
+function avisoHAR(r,m){let a=r.querySelector('.har');if(!a){a=document.createElement('div');a.className='har';r.appendChild(a)}
+if(m==='__outro')m=r.querySelector('.xm').value.trim();
+a.textContent='';if(!m){a.style.display='none';return}
+a.style.cssText='grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:13px';
+const v=HAR[m];if(!v){a.textContent='Sem HAR cadastrada.';return}
+[['emergencial','HAR Emergencial',v[0]],['comercial','HAR Comercial',v[1]]].forEach(([k,nome,d])=>{
+const e=document.createElement('span');let t=nome+': não consta',c='#eee',b='#999';
+if(d){const[y,mo,dd]=d.split('-').map(Number),h=new Date(),n=Math.round((Date.UTC(y,mo-1,dd)-Date.UTC(h.getFullYear(),h.getMonth(),h.getDate()))/864e5),dm=d.split('-').reverse().join('/');
+if(n<0){t='⛔ '+nome+': VENCIDA em '+dm;c='#ffebee';b='#c62828'}else if(n<=30){t='⚠️ '+nome+': vence em '+dm+' ('+(n===0?'hoje':n+(n===1?' dia':' dias'))+')';c='#fff8e1';b='#ffc000'}else{t='✅ '+nome+': vence em '+dm;c='#e8f5e9';b='#2e7d32'}}
+e.style.cssText='flex:1 1 220px;padding:6px 8px;border-radius:5px;font-weight:bold;background:'+c+';border:1px solid '+b;
+if(d&&COR_HAR[k]){const q=document.createElement('i');q.style.cssText='display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #333;margin-right:6px;vertical-align:-2px;background:'+COR_HAR[k];e.appendChild(q)}
+e.appendChild(document.createTextNode(t));a.appendChild(e)})}
+function avisoBR(r,m){avisoHAR(r,m);const a=r.querySelector('.venc');if(!m||m==='__outro'&&!r.querySelector('.xm').value.trim()){a.style.display='none';return}
 if(m==='__outro')m=r.querySelector('.xm').value.trim();
 const v=VAL[m];let t,c='#fff8e1',b='#ffc000';
 if(!v){t='Sem data de vencimento do BR cadastrada.';c='#eee';b='#999'}
